@@ -9,11 +9,12 @@
 /** -----------------------------------------------------------
     * \Brief Constructeur.
     * \param position La case du bonus.
-    * \param present false si le niveau n'a pas de bonus.
+    * \param type La sorte de bonus (GrandeHotte ou Cookie).
 */
-Bonus::Bonus( QPoint position, bool present )
+Bonus::Bonus( QPoint position, Type type )
     : m_position( position ),
-      m_present( present )
+      m_type( type ),
+      m_present( true )
 {
 }
 
@@ -34,6 +35,14 @@ QPoint Bonus::position() const
 }
 
 /** -----------------------------------------------------------
+    * \Brief Retourne la sorte de bonus.
+*/
+Bonus::Type Bonus::type() const
+{
+    return m_type;
+}
+
+/** -----------------------------------------------------------
     * \Brief Indique si le bonus est encore sur la grille.
 */
 bool Bonus::estPresent() const
@@ -47,6 +56,11 @@ bool Bonus::estPresent() const
 */
 void Bonus::dessiner( QGraphicsScene * scene ) const
 {
-    if ( m_present )
+    if ( ! m_present )
+        return;
+
+    if ( m_type == GrandeHotte )
         Utilitaire::dessinerCase( scene, "bonus_hotte.png", m_position );
+    else
+        Utilitaire::dessinerCase( scene, "cookie.png", m_position );
 }

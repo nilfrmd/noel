@@ -13,7 +13,8 @@
 
 /** -----------------------------------------------------------
     * \Class Niveau
-    * \Brief La description d'un niveau : durée, sapins, cadeaux, bonus et parcours des lutins.
+    * \Brief La description d'un niveau : durée, sapins, cadeaux, bonus (grande hotte, cookie)
+    * et parcours des lutins.
     * Le niveau ne bouge pas : c'est la Partie qui crée les objets à partir de lui.
 */
 class Niveau
@@ -26,8 +27,8 @@ public:
     QVector<QPoint> obstacles() const;
     QVector<QPoint> departsCadeaux() const;
     QVector<QLine> parcoursLutins() const;
-    bool aUnBonus() const;
-    QPoint positionBonus() const;
+    QVector<QPoint> positionsGrandesHottes() const;
+    QVector<QPoint> positionsCookies() const;
 
     bool estObstacle( const QPoint & caseGrille ) const;
 
@@ -49,11 +50,11 @@ private:
     /** \brief Le parcours de chaque lutin : un segment (début, fin). */
     QVector<QLine> m_parcoursLutins;
 
-    /** \brief true si le niveau contient un bonus « grande hotte ». */
-    bool m_aUnBonus;
+    /** \brief Les cases des bonus « grande hotte » (symbole H). */
+    QVector<QPoint> m_positionsGrandesHottes;
 
-    /** \brief La case du bonus (si le niveau en a un). */
-    QPoint m_positionBonus;
+    /** \brief Les cases des cookies (symbole K). */
+    QVector<QPoint> m_positionsCookies;
 };
 
 #endif // NIVEAU_H

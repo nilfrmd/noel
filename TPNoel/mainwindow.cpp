@@ -182,12 +182,15 @@ void MainWindow::dessinerInfos()
                                   i < m_partie.nbCadeauxHotte());
 
     // le traîneau : un cadeau par cadeau de la mission, allumé s'il est déposé
+    // (jusqu'à 14 cadeaux : on resserre les icônes pour qu'elles tiennent dans la largeur)
     titre = scene->addSimpleText("Traîneau", police);
     titre->setBrush(Qt::white);
     titre->setPos(315, 2);
-    for ( int i = 0; i < m_partie.nbCadeauxMission(); i++ )
-        Utilitaire::dessinerIcone(scene, "cadeau.png", 315 + i * ecart, yIcones, taille,
-                                  i < m_partie.nbCadeauxDeposes());
+    int nbMission = m_partie.nbCadeauxMission();
+    int ecartTraineau = qMin( ecart, (int(scene->width()) - 315 - 8) / qMax(1, nbMission) );
+    for ( int i = 0; i < nbMission; i++ )
+        Utilitaire::dessinerIcone(scene, "cadeau.png", 315 + i * ecartTraineau, yIcones,
+                                  qMin(taille, ecartTraineau - 2), i < m_partie.nbCadeauxDeposes());
 }
 
 /** -----------------------------------------------------------

@@ -54,4 +54,5 @@ DISTFILES += \
     images/chemin.png \
     images/sapin.png \
     images/bonus_hotte.png \
-    images/coeur.png
+    images/coeur.png \
+    images/cookie.png

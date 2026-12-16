@@ -106,6 +106,7 @@ QPixmap Utilitaire::image( const QString & nomImage )
             else if ( nomImage == "sapin.png" ) couleur = QColor(25, 105, 45);
             else if ( nomImage == "bonus_hotte.png" ) couleur = Qt::yellow;
             else if ( nomImage == "coeur.png" ) couleur = Qt::red;
+            else if ( nomImage == "cookie.png" ) couleur = QColor(218, 165, 95);
             pixmap.fill( couleur );
         }
         else

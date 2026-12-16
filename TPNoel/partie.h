@@ -55,6 +55,7 @@ private:
     bool estCaseLibre( const QPoint & caseGrille ) const;
     void verifierContacts();
     void deposerHotte();
+    void ramasserBonus( Bonus & bonus );
     void toucherParLutin();
 
     /** \brief La description du niveau en cours (sapins, durée...). */
@@ -66,13 +67,13 @@ private:
     /** \brief Le traîneau (départ et dépôt). */
     Traineau m_traineau;
 
-    /** \brief Le bonus « grande hotte » du niveau. */
-    Bonus m_bonus;
+    /** \brief Les bonus du niveau (grandes hottes et cookies). */
+    QVector<Bonus> m_bonus;
 
-    /** \brief Les cadeaux du niveau (9 au niveau 1). */
+    /** \brief Les cadeaux du niveau (9 au niveau 1, jusqu'à 14). */
     QVector<Cadeau> m_cadeaux;
 
-    /** \brief Les lutins du niveau (2 au niveau 1). */
+    /** \brief Les lutins du niveau (2 au niveau 1, jusqu'à 6). */
     QVector<Lutin> m_lutins;
 
     /** \brief Le temps restant pour la mission, en secondes. */

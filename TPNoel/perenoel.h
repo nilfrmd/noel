@@ -28,6 +28,7 @@ public:
     void agrandirHotte( int nouvelleCapacite );
     int viderHotte();
     void perdreVie();
+    void gagnerVie();
 
     QPoint position() const;
     int nbCadeauxHotte() const;

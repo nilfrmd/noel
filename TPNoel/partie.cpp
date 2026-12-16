@@ -60,7 +60,11 @@ void Partie::chargerNiveau( int numero )
     for ( const QLine & parcours : m_niveau.parcoursLutins() )
         m_lutins.append( Lutin(parcours.p1(), parcours.p2()) );
 
-    m_bonus = Bonus( m_niveau.positionBonus(), m_niveau.aUnBonus() );
+    m_bonus.clear();
+    for ( const QPoint & position : m_niveau.positionsGrandesHottes() )
+        m_bonus.append( Bonus(position, Bonus::GrandeHotte) );
+    for ( const QPoint & position : m_niveau.positionsCookies() )
+        m_bonus.append( Bonus(position, Bonus::Cookie) );
 
     m_tempsRestant = m_niveau.dureeSecondes();
     m_etat = EnCours;
@@ -175,11 +179,11 @@ void Partie::verifierContacts()
         }
     }
 
-    // 2) le bonus « grande hotte » ? (avant les cadeaux, pour en profiter tout de suite)
-    if ( m_bonus.estPresent() && m_bonus.position() == ici )
+    // 2) un bonus ? (avant les cadeaux, pour profiter tout de suite de la grande hotte)
+    for ( Bonus & bonus : m_bonus )
     {
-        m_bonus.ramasser();
-        m_pereNoel.agrandirHotte( CAPACITE_HOTTE_BONUS );
+        if ( bonus.estPresent() && bonus.position() == ici )
+            ramasserBonus( bonus );
     }
 
     // 3) des cadeaux sur la même case ? (plusieurs possibles)
@@ -198,11 +202,37 @@ void Partie::verifierContacts()
 }
 
 /** -----------------------------------------------------------
+    * \Brief Applique l'effet d'un bonus sur lequel le Père Noël arrive.
+    * - Grande hotte : la hotte passe à CAPACITE_HOTTE_BONUS places.
+    * - Cookie : une vie en plus s'il en manque une ; sinon le cookie reste sur la grille.
+    * \param bonus Le bonus touché.
+*/
+void Partie::ramasserBonus( Bonus & bonus )
+{
+    if ( bonus.type() == Bonus::GrandeHotte )
+    {
+        bonus.ramasser();
+        m_pereNoel.agrandirHotte( CAPACITE_HOTTE_BONUS );
+    }
+    else if ( bonus.type() == Bonus::Cookie && m_pereNoel.nbVies() < NB_VIES )
+    {
+        bonus.ramasser();
+        m_pereNoel.gagnerVie();
+    }
+}
+
+/** -----------------------------------------------------------
     * \Brief Vide la hotte dans le traîneau et teste si la mission est remplie.
 */
 void Partie::deposerHotte()
 {
     m_traineau.deposer( m_pereNoel.viderHotte() );
+
+    for ( Cadeau & cadeau : m_cadeaux )
+    {
+        if ( cadeau.etat() == Cadeau::DansHotte )
+            cadeau.deposer();
+    }
 
     if ( m_traineau.nbCadeauxDeposes() == nbCadeauxMission() )
     {
@@ -215,7 +245,11 @@ void Partie::deposerHotte()
 
 /** -----------------------------------------------------------
     * \Brief Le Père Noël touche un lutin : une vie en moins.
-    * S'il reste des vies : retour au traîneau avec dépôt de la hotte. Sinon : défaite.
+    * S'il reste des vies, il retourne au traîneau et, selon HOTTE_PERDUE_AU_CONTACT :
+    * - true  : les cadeaux de sa hotte retombent sur la case où il a été touché ;
+    * - false : ils sont déposés dans le traîneau (règle du cahier des charges).
+    * Les cadeaux déjà dans le traîneau sont toujours gardés.
+    * S'il n'a plus de vie : défaite.
 */
 void Partie::toucherParLutin()
 {
@@ -224,6 +258,19 @@ void Partie::toucherParLutin()
     if ( m_pereNoel.nbVies() == 0 )
     {
         m_etat = Perdue;
+        return;
+    }
+
+    if ( HOTTE_PERDUE_AU_CONTACT )
+    {
+        QPoint lieuDuContact = m_pereNoel.position();
+        m_pereNoel.viderHotte();                    // la hotte est vide...
+        for ( Cadeau & cadeau : m_cadeaux )
+        {
+            if ( cadeau.etat() == Cadeau::DansHotte )
+                cadeau.retomber( lieuDuContact );   // ...ses cadeaux retombent sur la grille
+        }
+        m_pereNoel.placer( m_traineau.position() );
     }
     else
     {
@@ -331,9 +378,11 @@ void Partie::dessiner( QGraphicsScene * scene ) const
     for ( const QPoint & sapin : m_niveau.obstacles() )
         Utilitaire::dessinerCase( scene, "sapin.png", sapin );
 
-    // 3) le traîneau, le bonus, les cadeaux, les lutins, puis le Père Noël au-dessus
+    // 3) le traîneau, les bonus, les cadeaux, les lutins, puis le Père Noël au-dessus
     m_traineau.dessiner( scene );
-    m_bonus.dessiner( scene );
+
+    for ( const Bonus & bonus : m_bonus )
+        bonus.dessiner( scene );
 
     for ( const Cadeau & cadeau : m_cadeaux )
         cadeau.dessiner( scene );

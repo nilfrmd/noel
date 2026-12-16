@@ -70,7 +70,7 @@
         <item>
          <widget class="QLabel" name="labelNiveau">
           <property name="text">
-           <string>Niveau 1/3</string>
+           <string>Niveau 1/20</string>
           </property>
          </widget>
         </item>

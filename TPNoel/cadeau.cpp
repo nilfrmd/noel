@@ -14,7 +14,7 @@
 */
 Cadeau::Cadeau( QPoint positionDepart )
     : m_position( positionDepart ),
-      m_surTerrain( true )
+      m_etat( SurTerrain )
 {
 }
 
@@ -43,11 +43,29 @@ void Cadeau::allerA( const QPoint & caseGrille )
 }
 
 /** -----------------------------------------------------------
-    * \Brief Le cadeau est ramassé : il disparaît du terrain.
+    * \Brief Le cadeau est ramassé : il disparaît du terrain et va dans la hotte.
 */
 void Cadeau::ramasser()
 {
-    m_surTerrain = false;
+    m_etat = DansHotte;
+}
+
+/** -----------------------------------------------------------
+    * \Brief Le cadeau passe de la hotte au traîneau : il y reste jusqu'à la fin du niveau.
+*/
+void Cadeau::deposer()
+{
+    m_etat = DansTraineau;
+}
+
+/** -----------------------------------------------------------
+    * \Brief Le cadeau tombe de la hotte et réapparaît sur le terrain.
+    * \param caseGrille La case où il retombe.
+*/
+void Cadeau::retomber( const QPoint & caseGrille )
+{
+    m_position = caseGrille;
+    m_etat = SurTerrain;
 }
 
 /** -----------------------------------------------------------
@@ -59,11 +77,19 @@ QPoint Cadeau::position() const
 }
 
 /** -----------------------------------------------------------
-    * \Brief Indique si le cadeau est encore sur le terrain.
+    * \Brief Retourne où se trouve le cadeau (terrain, hotte ou traîneau).
+*/
+Cadeau::Etat Cadeau::etat() const
+{
+    return m_etat;
+}
+
+/** -----------------------------------------------------------
+    * \Brief Indique si le cadeau est sur le terrain.
 */
 bool Cadeau::estSurTerrain() const
 {
-    return m_surTerrain;
+    return m_etat == SurTerrain;
 }
 
 /** -----------------------------------------------------------
@@ -72,6 +98,6 @@ bool Cadeau::estSurTerrain() const
 */
 void Cadeau::dessiner( QGraphicsScene * scene ) const
 {
-    if ( m_surTerrain )
+    if ( m_etat == SurTerrain )
         Utilitaire::dessinerCase( scene, "cadeau.png", m_position );
 }

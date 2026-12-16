@@ -117,6 +117,15 @@ void PereNoel::perdreVie()
 }
 
 /** -----------------------------------------------------------
+    * \Brief Ajoute une vie (sans dépasser NB_VIES).
+*/
+void PereNoel::gagnerVie()
+{
+    if ( m_nbVies < NB_VIES )
+        m_nbVies++;
+}
+
+/** -----------------------------------------------------------
     * \Brief Retourne la case actuelle du Père Noël.
 */
 QPoint PereNoel::position() const

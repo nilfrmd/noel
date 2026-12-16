@@ -43,10 +43,15 @@ const int CAPACITE_HOTTE = 3;
 const int CAPACITE_HOTTE_BONUS = 5;
 
 /** \brief Nombre de niveaux du jeu. */
-const int NB_NIVEAUX = 3;
+const int NB_NIVEAUX = 20;
 
 /** \brief Nombre de vies au départ. */
 const int NB_VIES = 3;
+
+/** \brief Règle choisie quand un lutin touche le Père Noël (et qu'il reste des vies) :
+ *  true  : les cadeaux de la hotte retombent sur la grille, là où il a été touché ;
+ *  false : règle du cahier des charges, ils sont déposés dans le traîneau. */
+const bool HOTTE_PERDUE_AU_CONTACT = true;
 
 /** \brief Délai entre deux déplacements des cadeaux (en ms). */
 const int DELAI_CADEAUX_MS = 1000;
