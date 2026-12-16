@@ -1,0 +1,241 @@
+@startuml diagramme_classes
+' Diagramme de classes - TP5 La hotte du Père Noël
+' Générer l'image : java -jar plantuml.jar diagramme_classes.puml
+' (ou coller ce texte sur https://www.plantuml.com/plantuml)
+
+skinparam classAttributeIconSize 0
+skinparam dpi 150
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classFontStyle bold
+skinparam ArrowColor #444444
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #8B1A1A
+    HeaderBackgroundColor #F6E3E3
+}
+skinparam note {
+    BackgroundColor #FFF8DC
+    BorderColor #C9A227
+}
+hide empty members
+top to bottom direction
+
+title TP5 - La hotte du Père Noël : diagramme de classes
+
+class MainWindow {
+    - m_ui : Ui::MainWindow*
+    - m_partie : Partie
+    - m_timerCadeaux : QTimer
+    - m_timerLutins : QTimer
+    - m_timerChrono : QTimer
+    --
+    + MainWindow(parent : QWidget*)
+    + demarrer()
+    # keyPressEvent(event : QKeyEvent*)
+    - on_pushButtonPause_clicked()
+    - on_pushButtonRecommencer_clicked()
+    - tempsCadeaux()
+    - tempsLutins()
+    - tempsChrono()
+    - actionPause()
+    - rafraichir()
+    - dessinerInfos()
+}
+
+class Partie {
+    - m_niveau : Niveau
+    - m_pereNoel : PereNoel
+    - m_traineau : Traineau
+    - m_bonus : QVector<Bonus>
+    - m_cadeaux : QVector<Cadeau>
+    - m_lutins : QVector<Lutin>
+    - m_tempsRestant : int
+    - m_etat : Etat
+    --
+    + Partie()
+    + recommencer()
+    + passerNiveauSuivant()
+    + basculerPause()
+    + deplacerPereNoel(dx : int, dy : int)
+    + deplacerCadeaux()
+    + deplacerLutins()
+    + decompterSeconde()
+    + etat() : Etat
+    + numeroNiveau() : int
+    + tempsRestant() : int
+    + tempsEcoule() : bool
+    + nbCadeauxHotte() : int
+    + capaciteHotte() : int
+    + nbCadeauxDeposes() : int
+    + nbCadeauxMission() : int
+    + nbVies() : int
+    + nbPas() : int
+    + dessiner(scene : QGraphicsScene*)
+    - chargerNiveau(numero : int)
+    - estCaseLibre(caseGrille : QPoint) : bool
+    - verifierContacts()
+    - ramasserBonus(bonus : Bonus&)
+    - deposerHotte()
+    - toucherParLutin()
+}
+
+enum "Partie::Etat" as EtatPartie {
+    EnCours
+    EnPause
+    NiveauReussi
+    Gagnee
+    Perdue
+}
+
+class Niveau {
+    - m_numero : int
+    - m_dureeSecondes : int
+    - m_obstacles : QVector<QPoint>
+    - m_departsCadeaux : QVector<QPoint>
+    - m_parcoursLutins : QVector<QLine>
+    - m_positionsGrandesHottes : QVector<QPoint>
+    - m_positionsCookies : QVector<QPoint>
+    --
+    + Niveau(numero : int)
+    + numero() : int
+    + dureeSecondes() : int
+    + obstacles() : QVector<QPoint>
+    + departsCadeaux() : QVector<QPoint>
+    + parcoursLutins() : QVector<QLine>
+    + positionsGrandesHottes() : QVector<QPoint>
+    + positionsCookies() : QVector<QPoint>
+    + estObstacle(caseGrille : QPoint) : bool
+    - lireCarte(carte : QStringList)
+}
+
+class PereNoel {
+    - m_position : QPoint
+    - m_nbCadeauxHotte : int
+    - m_capaciteHotte : int
+    - m_nbVies : int
+    - m_nbPas : int
+    --
+    + PereNoel()
+    + reset(depart : QPoint)
+    + preparerNiveau(depart : QPoint)
+    + deplacer(dx : int, dy : int) : bool
+    + placer(caseGrille : QPoint)
+    + hottePleine() : bool
+    + mettreDansHotte()
+    + agrandirHotte(nouvelleCapacite : int)
+    + viderHotte() : int
+    + perdreVie()
+    + gagnerVie()
+    + position() : QPoint
+    + nbCadeauxHotte() : int
+    + capaciteHotte() : int
+    + nbVies() : int
+    + nbPas() : int
+    + dessiner(scene : QGraphicsScene*)
+}
+
+class Traineau {
+    - m_position : QPoint
+    - m_nbCadeauxDeposes : int
+    --
+    + Traineau()
+    + reset()
+    + deposer(nbCadeaux : int)
+    + position() : QPoint
+    + nbCadeauxDeposes() : int
+    + dessiner(scene : QGraphicsScene*)
+}
+
+class Cadeau {
+    - m_position : QPoint
+    - m_etat : Etat
+    --
+    + Cadeau(positionDepart : QPoint)
+    + destinationAuHasard() : QPoint
+    + allerA(caseGrille : QPoint)
+    + ramasser()
+    + deposer()
+    + retomber(caseGrille : QPoint)
+    + position() : QPoint
+    + etat() : Etat
+    + estSurTerrain() : bool
+    + dessiner(scene : QGraphicsScene*)
+}
+
+enum "Cadeau::Etat" as EtatCadeau {
+    SurTerrain
+    DansHotte
+    DansTraineau
+}
+
+class Lutin {
+    - m_debut : QPoint
+    - m_fin : QPoint
+    - m_position : QPoint
+    - m_direction : QPoint
+    --
+    + Lutin(debut : QPoint, fin : QPoint)
+    + reset()
+    + avancer()
+    + position() : QPoint
+    + dessiner(scene : QGraphicsScene*)
+    + dessinerParcours(scene : QGraphicsScene*)
+    - estSurParcours(caseGrille : QPoint) : bool
+}
+
+class Bonus {
+    - m_position : QPoint
+    - m_type : Type
+    - m_present : bool
+    --
+    + Bonus(position : QPoint, type : Type)
+    + ramasser()
+    + position() : QPoint
+    + type() : Type
+    + estPresent() : bool
+    + dessiner(scene : QGraphicsScene*)
+}
+
+enum "Bonus::Type" as TypeBonus {
+    GrandeHotte
+    Cookie
+}
+
+class Utilitaire <<outils>> {
+    + {static} relativeFileName(fileName : QString) : QString
+    + {static} estDansGrille(caseGrille : QPoint) : bool
+    + {static} dessinerCase(scene : QGraphicsScene*, nomImage : QString, caseGrille : QPoint)
+    + {static} dessinerIcone(scene : QGraphicsScene*, nomImage : QString, x : int, y : int, taille : int, allumee : bool)
+    - {static} image(nomImage : QString) : QPixmap
+}
+
+' ---------------- Relations ----------------
+MainWindow "1" *-- "1" Partie : m_partie
+Partie "1" *-- "1" Niveau : m_niveau\n(niveau en cours)
+Partie "1" *-- "1" PereNoel : m_pereNoel
+Partie "1" *-- "1" Traineau : m_traineau
+Partie "1" *-- "9..14" Cadeau : m_cadeaux
+Partie "1" *-- "2..6" Lutin : m_lutins
+Partie "1" *-- "0..2" Bonus : m_bonus
+
+Partie +-- EtatPartie
+Cadeau +-- EtatCadeau
+Bonus +-- TypeBonus
+
+Partie ..> Utilitaire : <<utilise>>
+
+note right of Partie
+  Le coeur du jeu : toutes les règles.
+  verifierContacts() est appelée après
+  chaque mouvement (joueur, cadeaux, lutins).
+end note
+
+note bottom of Niveau
+  Description d'un niveau (carte texte) :
+  . neige   S sapin   C cadeau
+  H grande hotte   K cookie
+end note
+
+@enduml

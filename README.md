@@ -94,6 +94,13 @@ qui les rassemble. `MainWindow` ne fait que l'affichage et la réception des év
 
 ### Diagramme de classes
 
+![Diagramme de classes](docs/diagramme_classes.jpg)
+
+Image : [`docs/diagramme_classes.jpg`](docs/diagramme_classes.jpg) · fichier source PlantUML : [`docs/diagramme_classes.puml`](docs/diagramme_classes.puml)
+(pour le modifier : coller le texte sur plantuml.com, ou `java -jar plantuml.jar diagramme_classes.puml`).
+
+Version simplifiée (affichée directement par GitHub) :
+
 ```mermaid
 classDiagram
     direction LR
