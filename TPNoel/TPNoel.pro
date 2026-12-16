@@ -25,7 +25,9 @@ SOURCES += \
         perenoel.cpp \
         cadeau.cpp \
         traineau.cpp \
-        lutin.cpp
+        lutin.cpp \
+        niveau.cpp \
+        bonus.cpp
 
 HEADERS += \
         mainwindow.h \
@@ -35,7 +37,9 @@ HEADERS += \
         perenoel.h \
         cadeau.h \
         traineau.h \
-        lutin.h
+        lutin.h \
+        niveau.h \
+        bonus.h
 
 FORMS += \
         mainwindow.ui
@@ -47,4 +51,7 @@ DISTFILES += \
     images/lutin.png \
     images/traineau.png \
     images/neige.png \
-    images/chemin.png
+    images/chemin.png \
+    images/sapin.png \
+    images/bonus_hotte.png \
+    images/coeur.png

@@ -32,3 +32,8 @@ QPushButton {
 QPushButton:hover {
     background-color: #e53935;
 }
+
+QGraphicsView#graphicsViewInfos {
+    background-color: #12281c;
+    border-radius: 6px;
+}

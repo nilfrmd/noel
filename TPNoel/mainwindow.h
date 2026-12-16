@@ -44,9 +44,12 @@ private slots:
     // appelées par les minuteries
     void tempsCadeaux();
     void tempsLutins();
+    void tempsChrono();
 
 private:
+    void actionPause();
     void rafraichir();
+    void dessinerInfos();
 
     // Déclaration des variables membres
     /** \brief Un pointeur sur un Ui::MainWindows correspondant à l'ensemble de la fenêtre. */
@@ -60,6 +63,9 @@ private:
 
     /** \brief Minuterie des lutins : toutes les 0,5 s. */
     QTimer m_timerLutins;
+
+    /** \brief Minuterie du chronomètre de la mission : toutes les 1 s. */
+    QTimer m_timerChrono;
 };
 
 #endif // MAINWINDOW_H

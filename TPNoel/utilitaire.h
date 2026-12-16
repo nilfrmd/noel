@@ -27,6 +27,8 @@ public:
     static bool estDansGrille( const QPoint & caseGrille );
     static void dessinerCase( QGraphicsScene * scene, const QString & nomImage,
                               const QPoint & caseGrille );
+    static void dessinerIcone( QGraphicsScene * scene, const QString & nomImage,
+                               int x, int y, int taille, bool allumee );
 
 private:
     static QPixmap image( const QString & nomImage );

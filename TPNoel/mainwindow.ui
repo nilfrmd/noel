@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>744</width>
-    <height>620</height>
+    <height>690</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -39,6 +39,12 @@
         </item>
         <item>
          <widget class="QPushButton" name="pushButtonPause">
+          <property name="minimumSize">
+           <size>
+            <width>160</width>
+            <height>0</height>
+           </size>
+          </property>
           <property name="focusPolicy">
            <enum>Qt::NoFocus</enum>
           </property>
@@ -62,23 +68,16 @@
     <item>
      <layout class="QHBoxLayout" name="horizontalLayoutCompteurs">
         <item>
-         <widget class="QLabel" name="labelHotte">
+         <widget class="QLabel" name="labelNiveau">
           <property name="text">
-           <string>Hotte : 0/3</string>
+           <string>Niveau 1/3</string>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QLabel" name="labelDeposes">
+         <widget class="QLabel" name="labelTemps">
           <property name="text">
-           <string>Déposés : 0/9</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLabel" name="labelVies">
-          <property name="text">
-           <string>Vies : 3/3</string>
+           <string>Temps : 180 s</string>
           </property>
          </widget>
         </item>
@@ -90,6 +89,34 @@
          </widget>
         </item>
      </layout>
+    </item>
+    <item>
+     <widget class="QGraphicsView" name="graphicsViewInfos">
+      <property name="minimumSize">
+       <size>
+        <width>720</width>
+        <height>56</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>720</width>
+        <height>56</height>
+       </size>
+      </property>
+      <property name="focusPolicy">
+       <enum>Qt::NoFocus</enum>
+      </property>
+      <property name="frameShape">
+       <enum>QFrame::NoFrame</enum>
+      </property>
+      <property name="verticalScrollBarPolicy">
+       <enum>Qt::ScrollBarAlwaysOff</enum>
+      </property>
+      <property name="horizontalScrollBarPolicy">
+       <enum>Qt::ScrollBarAlwaysOff</enum>
+      </property>
+     </widget>
     </item>
     <item>
      <widget class="QGraphicsView" name="graphicsView">

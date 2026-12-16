@@ -18,8 +18,8 @@ class Cadeau
 public:
     Cadeau( QPoint positionDepart = QPoint(0, 0) );
 
-    void reset();
-    void deplacerAuHasard( const QPoint & positionTraineau );
+    QPoint destinationAuHasard() const;
+    void allerA( const QPoint & caseGrille );
     void ramasser();
 
     QPoint position() const;
@@ -28,9 +28,6 @@ public:
     void dessiner( QGraphicsScene * scene ) const;
 
 private:
-    /** \brief La case de départ (pour recommencer). */
-    QPoint m_positionDepart;
-
     /** \brief La case actuelle du cadeau. */
     QPoint m_position;
 

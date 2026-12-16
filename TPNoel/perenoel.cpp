@@ -13,21 +13,34 @@
 PereNoel::PereNoel()
     : m_position( 0, 0 ),
       m_nbCadeauxHotte( 0 ),
+      m_capaciteHotte( CAPACITE_HOTTE ),
       m_nbVies( NB_VIES ),
       m_nbPas( 0 )
 {
 }
 
 /** -----------------------------------------------------------
-    * \Brief Remet le Père Noël dans son état de départ.
+    * \Brief Remet le Père Noël dans son état de départ (nouvelle partie) :
+    * 3 vies, 0 pas, hotte vide et normale, sur le traîneau.
     * \param depart La case de départ (le traîneau).
 */
 void PereNoel::reset( const QPoint & depart )
 {
-    m_position = depart;
-    m_nbCadeauxHotte = 0;
+    preparerNiveau( depart );
     m_nbVies = NB_VIES;
     m_nbPas = 0;
+}
+
+/** -----------------------------------------------------------
+    * \Brief Prépare le Père Noël pour un nouveau niveau : retour au traîneau,
+    * hotte vide et capacité normale. Les vies et les pas sont conservés.
+    * \param depart La case de départ (le traîneau).
+*/
+void PereNoel::preparerNiveau( const QPoint & depart )
+{
+    m_position = depart;
+    m_nbCadeauxHotte = 0;
+    m_capaciteHotte = CAPACITE_HOTTE;
 }
 
 /** -----------------------------------------------------------
@@ -58,11 +71,11 @@ void PereNoel::placer( const QPoint & caseGrille )
 }
 
 /** -----------------------------------------------------------
-    * \Brief Indique si la hotte contient déjà 3 cadeaux.
+    * \Brief Indique si la hotte est pleine.
 */
 bool PereNoel::hottePleine() const
 {
-    return m_nbCadeauxHotte >= CAPACITE_HOTTE;
+    return m_nbCadeauxHotte >= m_capaciteHotte;
 }
 
 /** -----------------------------------------------------------
@@ -72,6 +85,15 @@ void PereNoel::mettreDansHotte()
 {
     if ( ! hottePleine() )
         m_nbCadeauxHotte++;
+}
+
+/** -----------------------------------------------------------
+    * \Brief Agrandit la hotte (bonus ramassé).
+    * \param nouvelleCapacite Le nouveau nombre maximum de cadeaux.
+*/
+void PereNoel::agrandirHotte( int nouvelleCapacite )
+{
+    m_capaciteHotte = nouvelleCapacite;
 }
 
 /** -----------------------------------------------------------
@@ -108,6 +130,14 @@ QPoint PereNoel::position() const
 int PereNoel::nbCadeauxHotte() const
 {
     return m_nbCadeauxHotte;
+}
+
+/** -----------------------------------------------------------
+    * \Brief Retourne la capacité de la hotte (3, ou 5 avec le bonus).
+*/
+int PereNoel::capaciteHotte() const
+{
+    return m_capaciteHotte;
 }
 
 /** -----------------------------------------------------------

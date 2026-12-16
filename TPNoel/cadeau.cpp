@@ -13,40 +13,33 @@
     * \param positionDepart La case où le cadeau apparaît.
 */
 Cadeau::Cadeau( QPoint positionDepart )
-    : m_positionDepart( positionDepart ),
-      m_position( positionDepart ),
+    : m_position( positionDepart ),
       m_surTerrain( true )
 {
 }
 
 /** -----------------------------------------------------------
-    * \Brief Remet le cadeau à sa case de départ, sur le terrain.
+    * \Brief Choisit une direction au hasard et renvoie la case voisine visée.
+    * Le cadeau ne bouge pas encore : c'est la Partie qui vérifie si la case
+    * est autorisée (dans la grille, pas un sapin, pas le traîneau) puis appelle allerA().
+    * \return La case voisine choisie au hasard.
 */
-void Cadeau::reset()
+QPoint Cadeau::destinationAuHasard() const
 {
-    m_position = m_positionDepart;
-    m_surTerrain = true;
-}
-
-/** -----------------------------------------------------------
-    * \Brief Choisit une direction au hasard et avance d'une case.
-    * Le cadeau ne bouge pas si la case visée est hors du terrain
-    * ou si c'est le traîneau.
-    * \param positionTraineau La case du traîneau (interdite aux cadeaux).
-*/
-void Cadeau::deplacerAuHasard( const QPoint & positionTraineau )
-{
-    if ( ! m_surTerrain )
-        return;     // un cadeau ramassé ne bouge plus
-
     // les 4 directions possibles : droite, gauche, bas, haut
     const QPoint directions[4] = { QPoint(1, 0), QPoint(-1, 0), QPoint(0, 1), QPoint(0, -1) };
     int tirage = std::rand() % 4;   // reste de la division par 4 : 0, 1, 2 ou 3
 
-    QPoint destination = m_position + directions[tirage];
+    return m_position + directions[tirage];
+}
 
-    if ( Utilitaire::estDansGrille(destination) && destination != positionTraineau )
-        m_position = destination;
+/** -----------------------------------------------------------
+    * \Brief Place le cadeau sur une case.
+    * \param caseGrille La nouvelle case du cadeau.
+*/
+void Cadeau::allerA( const QPoint & caseGrille )
+{
+    m_position = caseGrille;
 }
 
 /** -----------------------------------------------------------

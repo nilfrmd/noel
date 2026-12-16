@@ -13,47 +13,61 @@
 #include <QPen>
 
 /** -----------------------------------------------------------
-    * \Brief Constructeur : crée les 9 cadeaux et les 2 lutins, puis prépare la partie.
+    * \Brief Constructeur : prépare une nouvelle partie au niveau 1.
 */
 Partie::Partie()
-    : m_etat( EnCours )
+    : m_tempsRestant( 0 ),
+      m_etat( EnCours )
 {
-    // les cases de départ des 9 cadeaux (colonne, ligne)
-    const QPoint departsCadeaux[NB_CADEAUX] = {
-        QPoint(3, 1), QPoint(11, 1), QPoint(4, 5),  QPoint(2, 7),  QPoint(12, 7),
-        QPoint(13, 5), QPoint(6, 8), QPoint(10, 5), QPoint(5, 2)
-    };
-    for ( int i = 0; i < NB_CADEAUX; i++ )
-        m_cadeaux.append( Cadeau(departsCadeaux[i]) );
-
-    // lutin horizontal : ligne 3, de la colonne 1 à la colonne 13
-    m_lutins.append( Lutin(QPoint(1, 3), QPoint(13, 3)) );
-    // lutin vertical : colonne 8, de la ligne 0 à la ligne 9
-    // (le traîneau en (0, 9) n'est sur aucun des deux parcours)
-    m_lutins.append( Lutin(QPoint(8, 0), QPoint(8, 9)) );
-
     recommencer();
 }
 
 /** -----------------------------------------------------------
-    * \Brief Remet tout à zéro : positions, 9 cadeaux, 3 vies, hotte vide, compteurs à 0.
+    * \Brief Nouvelle partie : retour au niveau 1, 3 vies, hotte vide, compteurs à 0.
 */
 void Partie::recommencer()
 {
+    m_pereNoel.reset( m_traineau.position() );   // 3 vies, 0 pas
+    chargerNiveau( 1 );
+}
+
+/** -----------------------------------------------------------
+    * \Brief Passe au niveau suivant (seulement quand le niveau est réussi).
+    * Les vies et les pas sont conservés.
+*/
+void Partie::passerNiveauSuivant()
+{
+    if ( m_etat == NiveauReussi )
+        chargerNiveau( m_niveau.numero() + 1 );
+}
+
+/** -----------------------------------------------------------
+    * \Brief Crée les objets du niveau demandé : cadeaux, lutins, bonus, chronomètre.
+    * \param numero Le numéro du niveau.
+*/
+void Partie::chargerNiveau( int numero )
+{
+    m_niveau = Niveau( numero );
+
     m_traineau.reset();
-    m_pereNoel.reset( m_traineau.position() );   // départ sur le traîneau
+    m_pereNoel.preparerNiveau( m_traineau.position() );   // garde vies et pas
 
-    for ( Cadeau & cadeau : m_cadeaux )
-        cadeau.reset();
+    m_cadeaux.clear();
+    for ( const QPoint & depart : m_niveau.departsCadeaux() )
+        m_cadeaux.append( Cadeau(depart) );
 
-    for ( Lutin & lutin : m_lutins )
-        lutin.reset();
+    m_lutins.clear();
+    for ( const QLine & parcours : m_niveau.parcoursLutins() )
+        m_lutins.append( Lutin(parcours.p1(), parcours.p2()) );
 
+    m_bonus = Bonus( m_niveau.positionBonus(), m_niveau.aUnBonus() );
+
+    m_tempsRestant = m_niveau.dureeSecondes();
     m_etat = EnCours;
 }
 
 /** -----------------------------------------------------------
-    * \Brief Met en pause ou reprend la partie (sans effet si elle est finie).
+    * \Brief Met en pause ou reprend la partie (sans effet dans les autres états).
 */
 void Partie::basculerPause()
 {
@@ -64,6 +78,15 @@ void Partie::basculerPause()
 }
 
 /** -----------------------------------------------------------
+    * \Brief Indique si une case est accessible : dans la grille et sans sapin.
+    * \param caseGrille La case à tester.
+*/
+bool Partie::estCaseLibre( const QPoint & caseGrille ) const
+{
+    return Utilitaire::estDansGrille( caseGrille ) && ! m_niveau.estObstacle( caseGrille );
+}
+
+/** -----------------------------------------------------------
     * \Brief Déplace le Père Noël d'une case (appelé par les flèches du clavier).
     * \param dx Le déplacement en colonnes.
     * \param dy Le déplacement en lignes.
@@ -71,10 +94,14 @@ void Partie::basculerPause()
 void Partie::deplacerPereNoel( int dx, int dy )
 {
     if ( m_etat != EnCours )
-        return;     // en pause ou partie finie : le joueur ne bouge pas
+        return;     // en pause ou niveau fini : le joueur ne bouge pas
 
-    if ( m_pereNoel.deplacer(dx, dy) )
-        verifierContacts();
+    QPoint destination = m_pereNoel.position() + QPoint( dx, dy );
+    if ( ! estCaseLibre(destination) )
+        return;     // bord ou sapin : on ne bouge pas
+
+    m_pereNoel.deplacer( dx, dy );
+    verifierContacts();
 }
 
 /** -----------------------------------------------------------
@@ -86,7 +113,15 @@ void Partie::deplacerCadeaux()
         return;
 
     for ( Cadeau & cadeau : m_cadeaux )
-        cadeau.deplacerAuHasard( m_traineau.position() );
+    {
+        if ( ! cadeau.estSurTerrain() )
+            continue;   // un cadeau ramassé ne bouge plus
+
+        // le cadeau choisit, la partie vérifie que la case est autorisée
+        QPoint destination = cadeau.destinationAuHasard();
+        if ( estCaseLibre(destination) && destination != m_traineau.position() )
+            cadeau.allerA( destination );
+    }
 
     // un cadeau peut arriver sur le Père Noël immobile : il est ramassé
     verifierContacts();
@@ -107,8 +142,24 @@ void Partie::deplacerLutins()
 }
 
 /** -----------------------------------------------------------
+    * \Brief Le chronomètre perd une seconde (appelé chaque seconde).
+    * À zéro, la mission est ratée : la partie est perdue.
+*/
+void Partie::decompterSeconde()
+{
+    if ( m_etat != EnCours )
+        return;     // en pause, le temps est arrêté
+
+    if ( m_tempsRestant > 0 )
+        m_tempsRestant--;
+
+    if ( m_tempsRestant == 0 )
+        m_etat = Perdue;
+}
+
+/** -----------------------------------------------------------
     * \Brief Applique les règles après chaque mouvement :
-    * 1) contact avec un lutin, 2) ramassage des cadeaux, 3) arrivée au traîneau.
+    * 1) contact avec un lutin, 2) bonus, 3) ramassage des cadeaux, 4) arrivée au traîneau.
 */
 void Partie::verifierContacts()
 {
@@ -124,7 +175,14 @@ void Partie::verifierContacts()
         }
     }
 
-    // 2) des cadeaux sur la même case ? (plusieurs possibles)
+    // 2) le bonus « grande hotte » ? (avant les cadeaux, pour en profiter tout de suite)
+    if ( m_bonus.estPresent() && m_bonus.position() == ici )
+    {
+        m_bonus.ramasser();
+        m_pereNoel.agrandirHotte( CAPACITE_HOTTE_BONUS );
+    }
+
+    // 3) des cadeaux sur la même case ? (plusieurs possibles)
     for ( Cadeau & cadeau : m_cadeaux )
     {
         if ( cadeau.estSurTerrain() && cadeau.position() == ici && ! m_pereNoel.hottePleine() )
@@ -134,20 +192,25 @@ void Partie::verifierContacts()
         }
     }
 
-    // 3) sur le traîneau ? dépôt automatique
+    // 4) sur le traîneau ? dépôt automatique
     if ( ici == m_traineau.position() )
         deposerHotte();
 }
 
 /** -----------------------------------------------------------
-    * \Brief Vide la hotte dans le traîneau et teste la victoire.
+    * \Brief Vide la hotte dans le traîneau et teste si la mission est remplie.
 */
 void Partie::deposerHotte()
 {
     m_traineau.deposer( m_pereNoel.viderHotte() );
 
-    if ( m_traineau.nbCadeauxDeposes() == NB_CADEAUX )
-        m_etat = Gagnee;
+    if ( m_traineau.nbCadeauxDeposes() == nbCadeauxMission() )
+    {
+        if ( m_niveau.numero() < NB_NIVEAUX )
+            m_etat = NiveauReussi;      // on attend que le joueur passe au suivant
+        else
+            m_etat = Gagnee;            // dernier niveau réussi : victoire
+    }
 }
 
 /** -----------------------------------------------------------
@@ -178,6 +241,30 @@ Partie::Etat Partie::etat() const
 }
 
 /** -----------------------------------------------------------
+    * \Brief Retourne le numéro du niveau en cours.
+*/
+int Partie::numeroNiveau() const
+{
+    return m_niveau.numero();
+}
+
+/** -----------------------------------------------------------
+    * \Brief Retourne le temps restant, en secondes.
+*/
+int Partie::tempsRestant() const
+{
+    return m_tempsRestant;
+}
+
+/** -----------------------------------------------------------
+    * \Brief Indique si la partie est perdue à cause du temps.
+*/
+bool Partie::tempsEcoule() const
+{
+    return m_etat == Perdue && m_tempsRestant == 0;
+}
+
+/** -----------------------------------------------------------
     * \Brief Retourne le nombre de cadeaux dans la hotte.
 */
 int Partie::nbCadeauxHotte() const
@@ -186,11 +273,27 @@ int Partie::nbCadeauxHotte() const
 }
 
 /** -----------------------------------------------------------
+    * \Brief Retourne la capacité de la hotte (3, ou 5 avec le bonus).
+*/
+int Partie::capaciteHotte() const
+{
+    return m_pereNoel.capaciteHotte();
+}
+
+/** -----------------------------------------------------------
     * \Brief Retourne le nombre de cadeaux déposés dans le traîneau.
 */
 int Partie::nbCadeauxDeposes() const
 {
     return m_traineau.nbCadeauxDeposes();
+}
+
+/** -----------------------------------------------------------
+    * \Brief Retourne le nombre de cadeaux à rapporter dans ce niveau (la mission).
+*/
+int Partie::nbCadeauxMission() const
+{
+    return m_cadeaux.size();
 }
 
 /** -----------------------------------------------------------
@@ -221,12 +324,16 @@ void Partie::dessiner( QGraphicsScene * scene ) const
         for ( int colonne = 0; colonne < NB_COLONNES; colonne++ )
             Utilitaire::dessinerCase( scene, "neige.png", QPoint(colonne, ligne) );
 
-    // 2) les chemins des lutins
+    // 2) les chemins des lutins, les sapins
     for ( const Lutin & lutin : m_lutins )
         lutin.dessinerParcours( scene );
 
-    // 3) le traîneau, les cadeaux, les lutins, puis le Père Noël au-dessus
+    for ( const QPoint & sapin : m_niveau.obstacles() )
+        Utilitaire::dessinerCase( scene, "sapin.png", sapin );
+
+    // 3) le traîneau, le bonus, les cadeaux, les lutins, puis le Père Noël au-dessus
     m_traineau.dessiner( scene );
+    m_bonus.dessiner( scene );
 
     for ( const Cadeau & cadeau : m_cadeaux )
         cadeau.dessiner( scene );

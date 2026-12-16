@@ -1,7 +1,9 @@
 # TP5 – La hotte du Père Noël (C++ / Qt 5)
 
-Le Père Noël a perdu ses 9 cadeaux. Il doit les ramasser (3 au maximum dans la hotte)
-et les rapporter à son traîneau, en évitant 2 lutins qui patrouillent.
+Le Père Noël a perdu ses cadeaux. Il doit les ramasser (3 au maximum dans la hotte)
+et les rapporter à son traîneau avant la fin du temps, en évitant les lutins
+qui patrouillent. Le jeu compte **3 niveaux** : le niveau 1 correspond exactement au
+cahier des charges ; les niveaux 2 et 3 ajoutent des sapins, des lutins et un bonus.
 
 ![Le jeu](docs/capture_jeu.png)
 
@@ -17,19 +19,21 @@ chaque membre du binôme puisse expliquer le code à l'oral.
 2. [Du croquis aux classes](#2-du-croquis-aux-classes)
 3. [Les constantes (`defines.h`)](#3-les-constantes-definesh)
 4. [L'outil de dessin (`Utilitaire`)](#4-loutil-de-dessin-utilitaire)
-5. [Les 4 objets du jeu : `Traineau`, `Cadeau`, `Lutin`, `PereNoel`](#5-les-4-objets-du-jeu)
-6. [Les règles : la classe `Partie`](#6-les-règles--la-classe-partie)
-7. [La fenêtre : `MainWindow` (clavier, minuteries, affichage)](#7-la-fenêtre--mainwindow)
-8. [Les graphismes pixel-art](#8-les-graphismes-pixel-art)
-9. [Tests à faire (tableau du TP)](#9-tests-à-faire-tableau-du-tp)
-10. [Croquis initial et modèle final : ce qui a changé](#10-croquis-initial-et-modèle-final--ce-qui-a-changé)
-11. [Pour aller plus loin](#11-pour-aller-plus-loin)
+5. [Les objets du jeu : `Traineau`, `Cadeau`, `Lutin`, `PereNoel`, `Bonus`](#5-les-objets-du-jeu)
+6. [Les niveaux : la classe `Niveau`](#6-les-niveaux--la-classe-niveau)
+7. [Les règles : la classe `Partie`](#7-les-règles--la-classe-partie)
+8. [La fenêtre : `MainWindow` (clavier, minuteries, affichage graphique)](#8-la-fenêtre--mainwindow)
+9. [Les graphismes pixel-art](#9-les-graphismes-pixel-art)
+10. [Fonctionnalités ajoutées (« Pour aller plus loin »)](#10-fonctionnalités-ajoutées)
+11. [Tests à faire](#11-tests-à-faire)
+12. [Croquis initial et modèle final : ce qui a changé](#12-croquis-initial-et-modèle-final--ce-qui-a-changé)
 
 ---
 
 ## 0. Ouvrir et lancer le projet
 
 1. Ouvrir `TPNoel/TPNoel.pro` dans Qt Creator, choisir le kit Qt 5, puis **Exécuter**.
+   Après une mise à jour du projet : *Compiler > Exécuter qmake*, puis *Recompiler*.
 2. **Si les images ne s'affichent pas** (carrés de couleur à la place), c'est le chemin
    `APPLICATION_DIR` dans `defines.h` qui ne correspond pas à votre dossier de build :
 
@@ -39,11 +43,14 @@ chaque membre du binôme puisse expliquer le code à l'oral.
    | Dans le projet : `TPNoel/build/Desktop.../` (Qt 6) | `#define APPLICATION_DIR "../../"` |
 
    ⚠️ Le nom du dossier doit correspondre : le projet s'appelle `TPNoel` (sans tréma).
-   Si vous le renommez, changez aussi `APPLICATION_DIR`.
    Le jeu reste jouable même si les images ne sont pas trouvées (carrés de couleur),
    et un message dans la console indique le chemin essayé.
 
-**Commandes** : flèches = se déplacer, Espace (ou bouton) = pause / reprise, bouton *Recommencer*.
+**Commandes** : flèches = se déplacer, Espace (ou bouton) = pause / reprise /
+niveau suivant, bouton *Recommencer* = nouvelle partie au niveau 1.
+
+Le code fonctionne avec toutes les versions de Qt 5 (pas de `QRandomGenerator`, qui
+n'existe qu'à partir de Qt 5.10).
 
 ---
 
@@ -54,15 +61,16 @@ Avant d'écrire du code, on transforme le tableau du TP en règles précises :
 | Règle | Traduction dans le code |
 |---|---|
 | Grille 15 × 10, départ sur le traîneau en bas à gauche | `NB_COLONNES = 15`, `NB_LIGNES = 10`, traîneau en `(0, 9)` |
-| Flèches = 1 case, sans sortir | `PereNoel::deplacer()` refuse une case hors grille |
-| Chaque seconde, les cadeaux tentent 1 pas au hasard (pas dehors, pas sur le traîneau) | `QTimer` 1000 ms → `Partie::deplacerCadeaux()` → `Cadeau::deplacerAuHasard()` |
-| Ramassage au contact, même si le Père Noël est immobile ; hotte max 3 | `Partie::verifierContacts()` appelée après **chaque** mouvement (joueur, cadeaux, lutins) |
+| Flèches = 1 case, sans sortir | `Partie::deplacerPereNoel()` refuse une case hors grille (ou un sapin) |
+| Chaque seconde, les cadeaux tentent 1 pas au hasard (pas dehors, pas sur le traîneau) | `QTimer` 1000 ms → `Partie::deplacerCadeaux()` |
+| Ramassage au contact, même si le Père Noël est immobile ; hotte max 3 | `Partie::verifierContacts()` appelée après **chaque** mouvement |
 | Traîneau = dépôt automatique de la hotte | `Partie::deposerHotte()` |
 | 2 lutins, 1 case toutes les 0,5 s, demi-tour au bout | `QTimer` 500 ms → `Lutin::avancer()` |
 | Contact lutin = -1 vie, retour au traîneau + dépôt | `Partie::toucherParLutin()` |
-| Victoire à 9 déposés, défaite à 0 vie, tout s'arrête | `m_etat = Gagnee / Perdue`, et plus rien ne bouge si l'état n'est pas `EnCours` |
+| Afficher hotte /3, déposés /9, vies /3, pas | Barre d'icônes (coeurs, cadeaux) + texte pour les pas |
+| Victoire à 9 déposés, défaite à 0 vie, tout s'arrête | `m_etat` ; plus rien ne bouge si l'état n'est pas `EnCours` |
 | Pause / reprise | `Partie::basculerPause()` |
-| Recommencer | `Partie::recommencer()` remet tout à l'état de départ |
+| Recommencer | `Partie::recommencer()` |
 
 ---
 
@@ -73,13 +81,15 @@ qui les rassemble. `MainWindow` ne fait que l'affichage et la réception des év
 
 | Classe | Responsabilité (ce qu'elle sait / fait) | Attributs |
 |---|---|---|
-| `PereNoel` | Le joueur : il bouge, remplit/vide sa hotte, perd des vies, compte ses pas | `m_position`, `m_nbCadeauxHotte`, `m_nbVies`, `m_nbPas` |
-| `Cadeau` | Bouge au hasard tant qu'il est sur le terrain, peut être ramassé | `m_positionDepart`, `m_position`, `m_surTerrain` |
+| `PereNoel` | Le joueur : il bouge, remplit/vide sa hotte, perd des vies, compte ses pas | `m_position`, `m_nbCadeauxHotte`, `m_capaciteHotte`, `m_nbVies`, `m_nbPas` |
+| `Cadeau` | Choisit un pas au hasard, peut être ramassé | `m_position`, `m_surTerrain` |
 | `Lutin` | Patrouille entre 2 cases et fait demi-tour | `m_debut`, `m_fin`, `m_position`, `m_direction` |
 | `Traineau` | Lieu de départ et de dépôt, compte les cadeaux déposés | `m_position`, `m_nbCadeauxDeposes` |
-| `Partie` | **Les règles** : contient tous les objets, vérifie les contacts, connaît l'état (en cours, pause, gagné, perdu) | `m_pereNoel`, `m_traineau`, `m_cadeaux` (9), `m_lutins` (2), `m_etat` |
-| `MainWindow` | La fenêtre : clavier, boutons, 2 minuteries, affichage des compteurs et du terrain | `m_ui`, `m_partie`, `m_timerCadeaux`, `m_timerLutins` |
-| `Utilitaire` | Outils communs (fourni) : chemin des fichiers, test « case dans la grille », dessin d'une case | — (méthodes `static`) |
+| `Bonus` | La « grande hotte » posée sur la grille | `m_position`, `m_present` |
+| `Niveau` | La **description** d'un niveau : carte (sapins, cadeaux, bonus), lutins, durée | `m_numero`, `m_dureeSecondes`, `m_obstacles`, `m_departsCadeaux`, `m_parcoursLutins`, `m_aUnBonus`, `m_positionBonus` |
+| `Partie` | **Les règles** : crée les objets du niveau, vérifie les contacts, gère le chronomètre et l'état | `m_niveau`, `m_pereNoel`, `m_traineau`, `m_bonus`, `m_cadeaux`, `m_lutins`, `m_tempsRestant`, `m_etat` |
+| `MainWindow` | La fenêtre : clavier, boutons, 3 minuteries, affichage | `m_ui`, `m_partie`, `m_timerCadeaux`, `m_timerLutins`, `m_timerChrono` |
+| `Utilitaire` | Outils communs (fourni, complété) : chemins, test « case dans la grille », dessin | — (méthodes `static`) |
 
 ### Diagramme de classes
 
@@ -91,50 +101,72 @@ classDiagram
         -Partie m_partie
         -QTimer m_timerCadeaux
         -QTimer m_timerLutins
+        -QTimer m_timerChrono
         +demarrer()
         #keyPressEvent(event)
-        -on_pushButtonPause_clicked()
-        -on_pushButtonRecommencer_clicked()
         -tempsCadeaux()
         -tempsLutins()
+        -tempsChrono()
+        -actionPause()
         -rafraichir()
+        -dessinerInfos()
     }
     class Partie {
+        -Niveau m_niveau
         -PereNoel m_pereNoel
         -Traineau m_traineau
+        -Bonus m_bonus
         -QVector~Cadeau~ m_cadeaux
         -QVector~Lutin~ m_lutins
+        -int m_tempsRestant
         -Etat m_etat
         +recommencer()
+        +passerNiveauSuivant()
         +basculerPause()
         +deplacerPereNoel(dx, dy)
         +deplacerCadeaux()
         +deplacerLutins()
-        +etat() Etat
+        +decompterSeconde()
         +dessiner(scene)
+        -chargerNiveau(numero)
+        -estCaseLibre(caseGrille) bool
         -verifierContacts()
         -deposerHotte()
         -toucherParLutin()
     }
+    class Niveau {
+        -int m_numero
+        -int m_dureeSecondes
+        -QVector~QPoint~ m_obstacles
+        -QVector~QPoint~ m_departsCadeaux
+        -QVector~QLine~ m_parcoursLutins
+        -bool m_aUnBonus
+        -QPoint m_positionBonus
+        +estObstacle(caseGrille) bool
+        -lireCarte(carte)
+    }
     class PereNoel {
         -QPoint m_position
         -int m_nbCadeauxHotte
+        -int m_capaciteHotte
         -int m_nbVies
         -int m_nbPas
+        +reset(depart)
+        +preparerNiveau(depart)
         +deplacer(dx, dy) bool
         +placer(caseGrille)
         +hottePleine() bool
         +mettreDansHotte()
+        +agrandirHotte(capacite)
         +viderHotte() int
         +perdreVie()
     }
     class Cadeau {
-        -QPoint m_positionDepart
         -QPoint m_position
         -bool m_surTerrain
-        +deplacerAuHasard(positionTraineau)
+        +destinationAuHasard() QPoint
+        +allerA(caseGrille)
         +ramasser()
-        +estSurTerrain() bool
     }
     class Lutin {
         -QPoint m_debut
@@ -148,23 +180,34 @@ classDiagram
         -QPoint m_position
         -int m_nbCadeauxDeposes
         +deposer(nbCadeaux)
-        +nbCadeauxDeposes() int
+    }
+    class Bonus {
+        -QPoint m_position
+        -bool m_present
+        +ramasser()
+        +estPresent() bool
     }
     MainWindow *-- "1" Partie
+    Partie *-- "1" Niveau : niveau en cours
     Partie *-- "1" PereNoel
     Partie *-- "1" Traineau
-    Partie *-- "9" Cadeau
-    Partie *-- "2" Lutin
+    Partie *-- "1" Bonus
+    Partie *-- "9..12" Cadeau
+    Partie *-- "2..4" Lutin
 ```
 
 Toutes les relations sont des **compositions** (losange plein) : la `Partie` crée et
 possède ses objets, qui disparaissent avec elle. Ce sont des attributs « par valeur »
 (pas de pointeurs, donc pas de `new` / `delete` à gérer).
+Les multiplicités dépendent du niveau : 9, 10 puis 12 cadeaux ; 2, 3 puis 4 lutins.
 
-> **Pourquoi pas d'héritage ?** `PereNoel`, `Cadeau`, `Lutin` et `Traineau` ont tous une
-> position et une méthode `dessiner()`. On *pourrait* créer une classe mère `ElementJeu`,
-> mais le TP demande de ne pas ajouter d'héritage sans pouvoir l'expliquer : on commence
-> simple. C'est une piste d'amélioration (voir §11).
+> **Pourquoi pas d'héritage ?** `PereNoel`, `Cadeau`, `Lutin`, `Traineau` et `Bonus` ont
+> tous une position et une méthode `dessiner()`. On *pourrait* créer une classe mère
+> `ElementJeu`, mais le TP demande de ne pas ajouter d'héritage sans pouvoir l'expliquer :
+> on reste simple.
+
+> **Pourquoi pas de classe `Sapin` ?** Un sapin ne bouge pas et n'a aucun comportement :
+> une simple liste de cases (`QVector<QPoint> m_obstacles` dans `Niveau`) suffit.
 
 ---
 
@@ -175,12 +218,15 @@ Tous les nombres du cahier des charges sont regroupés au même endroit :
 ```cpp
 const int NB_COLONNES = 15;
 const int NB_LIGNES = 10;
-const int TAILLE_CASE = 48;        // pixels
-const int NB_CADEAUX = 9;
+const int TAILLE_CASE = 48;           // pixels
+const int NB_CADEAUX = 9;             // niveau 1 (les autres niveaux en ont plus)
 const int CAPACITE_HOTTE = 3;
+const int CAPACITE_HOTTE_BONUS = 5;   // avec le bonus
+const int NB_NIVEAUX = 3;
 const int NB_VIES = 3;
-const int DELAI_CADEAUX_MS = 1000; // 1 s
-const int DELAI_LUTINS_MS = 500;   // 0,5 s
+const int DELAI_CADEAUX_MS = 1000;    // 1 s
+const int DELAI_LUTINS_MS = 500;      // 0,5 s
+const int DELAI_CHRONO_MS = 1000;     // 1 s
 ```
 
 Avantage : pour changer une règle (ex. hotte de 4), on ne modifie qu'une ligne.
@@ -192,13 +238,15 @@ Avantage : pour changer une règle (ex. hotte de 4), on ne modifie qu'une ligne.
 
 ## 4. L'outil de dessin (`Utilitaire`)
 
-La classe fournie par le prof a été complétée par 3 méthodes `static` (appelables sans objet) :
+La classe fournie par le prof a été complétée par des méthodes `static` (appelables sans objet) :
 
-- `estDansGrille(caseGrille)` : `true` si 0 ≤ x < 15 et 0 ≤ y < 10. Utilisée par le Père Noël et les cadeaux.
+- `estDansGrille(caseGrille)` : `true` si 0 ≤ x < 15 et 0 ≤ y < 10.
 - `dessinerCase(scene, "cadeau.png", position)` : pose l'image sur la case.
   Passage case → pixels : `x * TAILLE_CASE`, `y * TAILLE_CASE`.
+- `dessinerIcone(scene, "coeur.png", x, y, taille, allumee)` : petite icône de la barre
+  d'informations ; si `allumee` vaut `false`, l'icône est pâle (`setOpacity(0.25)`).
 - `image(nom)` (privée) : charge l'image **une seule fois** (gardée dans une `static QMap`),
-  car on redessine le terrain plusieurs fois par seconde. Si le fichier manque, renvoie un carré coloré.
+  car on redessine plusieurs fois par seconde. Si le fichier manque, renvoie un carré coloré.
 
 Chaque objet se dessine lui-même, comme `Exemple::dessinerExemple()` du projet fourni :
 
@@ -212,26 +260,23 @@ void Cadeau::dessiner( QGraphicsScene * scene ) const
 
 ---
 
-## 5. Les 4 objets du jeu
+## 5. Les objets du jeu
 
 ### `Traineau` (le plus simple)
 - Position fixe `(0, NB_LIGNES - 1)` donnée dans le constructeur.
 - `deposer(n)` ajoute `n` au compteur `m_nbCadeauxDeposes`. `reset()` le remet à 0.
 
-### `Cadeau`
-- Retient sa case de départ (`m_positionDepart`) pour pouvoir **recommencer**.
+### `Cadeau` : « le cadeau choisit, la partie vérifie »
 - `m_surTerrain` passe à `false` quand il est ramassé : il **n'est plus dessiné et ne bouge plus**.
-- `deplacerAuHasard(positionTraineau)` :
+- `destinationAuHasard()` tire une direction et renvoie la case voisine, **sans bouger** :
   ```cpp
   const QPoint directions[4] = { QPoint(1,0), QPoint(-1,0), QPoint(0,1), QPoint(0,-1) };
   int tirage = std::rand() % 4;   // reste de la division par 4 : 0, 1, 2 ou 3
-  QPoint destination = m_position + directions[tirage];
-  if ( Utilitaire::estDansGrille(destination) && destination != positionTraineau )
-      m_position = destination;        // sinon : il reste sur place (la tentative échoue)
+  return m_position + directions[tirage];
   ```
-  `std::rand()` donne un nombre au hasard ; `std::srand(std::time(nullptr))` dans `main.cpp`
-  change la suite à chaque lancement. (Pas de `QRandomGenerator` : il n'existe qu'à partir de Qt 5.10.)
-  On passe la position du traîneau en paramètre : le cadeau n'a pas besoin de connaître tout le traîneau.
+  C'est la `Partie` qui sait où sont les bords, les sapins et le traîneau : elle vérifie
+  la case, puis appelle `allerA(destination)` si elle est autorisée (voir §7).
+- `std::srand(std::time(nullptr))` dans `main.cpp` change le hasard à chaque lancement.
 
 ### `Lutin`
 - Créé avec ses 2 extrémités : `Lutin(QPoint(1,3), QPoint(13,3))` = horizontal sur la ligne 3.
@@ -250,37 +295,134 @@ void Cadeau::dessiner( QGraphicsScene * scene ) const
 - `dessinerParcours()` dessine la neige tassée (gris-bleu) pour que le joueur voie les chemins.
 
 ### `PereNoel`
-- `deplacer(dx, dy)` renvoie `true` si le pas a eu lieu. Contre un bord : pas de mouvement **et pas de pas compté**.
-- La hotte : `hottePleine()`, `mettreDansHotte()`, `viderHotte()` (renvoie le nombre vidé, pour le donner au traîneau).
-- `perdreVie()`, `placer(case)` (téléportation au traîneau après un contact).
+- `deplacer(dx, dy)` : avance d'une case et compte un pas.
+- La hotte : `hottePleine()` compare à `m_capaciteHotte` (3, ou 5 avec le bonus),
+  `mettreDansHotte()`, `agrandirHotte(5)`, `viderHotte()` (renvoie le nombre vidé, pour le donner au traîneau).
+- `reset(depart)` : nouvelle partie (3 vies, 0 pas, hotte vide de 3).
+  `preparerNiveau(depart)` : nouveau niveau (hotte vide de 3, **vies et pas gardés**).
+
+### `Bonus`
+- Une case de la grille avec un sac. `ramasser()` le fait disparaître (`m_present = false`).
+- Les niveaux sans bonus créent un `Bonus` avec `present = false` : il n'est jamais dessiné.
 
 ---
 
-## 6. Les règles : la classe `Partie`
+## 6. Les niveaux : la classe `Niveau`
 
-C'est **le cœur du jeu**. Elle possède tous les objets et un état :
+Un niveau est **une description** (il ne bouge pas). Il est écrit sous forme de carte
+de 10 lignes de 15 caractères, très facile à lire et à modifier :
 
 ```cpp
-enum Etat { EnCours, EnPause, Gagnee, Perdue };
+// Niveau 2 : 10 cadeaux, 3 lutins, des sapins et le bonus.
+m_dureeSecondes = 150;
+lireCarte( QStringList()
+    << "..S..........C."
+    << ".C.S......S...."
+    << ".....C....S.C.."
+    << "..............."     // lutin horizontal (ligne 3)
+    << "...SS.C....SS.."
+    << ".C..........C.."
+    << "..............."     // lutin horizontal (ligne 6)
+    << "..S..C...S...H."
+    << "....S.....C..S."
+    << "......C........" );
+m_parcoursLutins << QLine( 1, 3, 13, 3 )
+                 << QLine( 8, 0, 8, 9 )
+                 << QLine( 12, 6, 2, 6 );
 ```
 
-### Les 3 « déclencheurs »
+| Symbole | Signification |
+|---|---|
+| `.` | neige |
+| `S` | sapin (obstacle) |
+| `C` | cadeau |
+| `H` | bonus « grande hotte » |
+
+`lireCarte()` parcourt la carte avec deux boucles (lignes, colonnes) et remplit
+`m_obstacles`, `m_departsCadeaux` et `m_positionBonus`. Les lutins sont donnés à part,
+avec un `QLine` (segment début → fin), car un parcours n'est pas une seule case.
+
+| Niveau | Mission | Temps | Lutins | Sapins | Bonus |
+|---|---|---|---|---|---|
+| 1 (= cahier des charges) | 9 cadeaux | 180 s | 2 | 0 | non |
+| 2 | 10 cadeaux | 150 s | 3 | 12 | oui |
+| 3 | 12 cadeaux | 180 s | 4 | 15 | oui |
+
+**Règles à respecter pour créer un niveau** : pas de sapin sur le parcours d'un lutin
+ni sur le traîneau `(0, 9)`, et chaque cadeau doit être atteignable.
+(Ces 3 cartes ont été vérifiées automatiquement.)
+
+![Niveau 2](docs/capture_niveau2.png)
+
+---
+
+## 7. Les règles : la classe `Partie`
+
+C'est **le cœur du jeu**. Elle possède tous les objets du niveau en cours et un état :
+
+```cpp
+enum Etat { EnCours, EnPause, NiveauReussi, Gagnee, Perdue };
+```
+
+### Charger un niveau
+`chargerNiveau(numero)` crée les objets à partir de la description :
+
+```cpp
+m_niveau = Niveau( numero );
+m_traineau.reset();
+m_pereNoel.preparerNiveau( m_traineau.position() );   // garde vies et pas
+
+m_cadeaux.clear();
+for ( const QPoint & depart : m_niveau.departsCadeaux() )
+    m_cadeaux.append( Cadeau(depart) );
+
+m_lutins.clear();
+for ( const QLine & parcours : m_niveau.parcoursLutins() )
+    m_lutins.append( Lutin(parcours.p1(), parcours.p2()) );
+
+m_bonus = Bonus( m_niveau.positionBonus(), m_niveau.aUnBonus() );
+m_tempsRestant = m_niveau.dureeSecondes();
+m_etat = EnCours;
+```
+
+- `recommencer()` = `m_pereNoel.reset(...)` (3 vies, 0 pas) + `chargerNiveau(1)`.
+- `passerNiveauSuivant()` = `chargerNiveau(numero + 1)`, seulement si l'état est `NiveauReussi`.
+
+### Les 4 « déclencheurs »
 
 | Qui appelle ? | Méthode | Ce qu'elle fait |
 |---|---|---|
-| Flèche du clavier | `deplacerPereNoel(dx, dy)` | déplace le joueur puis `verifierContacts()` |
+| Flèche du clavier | `deplacerPereNoel(dx, dy)` | si la case est libre : déplace le joueur puis `verifierContacts()` |
 | Minuterie 1 s | `deplacerCadeaux()` | chaque cadeau tente un pas, puis `verifierContacts()` |
 | Minuterie 0,5 s | `deplacerLutins()` | chaque lutin avance, puis `verifierContacts()` |
+| Minuterie 1 s | `decompterSeconde()` | le temps diminue ; à 0 → `Perdue` |
 
 Chacune commence par :
 
 ```cpp
 if ( m_etat != EnCours )
-    return;     // en pause ou partie finie : rien ne bouge
+    return;     // en pause ou niveau fini : rien ne bouge
 ```
 
 C'est **la seule ligne** qui gère à la fois la pause et la fin de partie pour le joueur,
-les cadeaux et les lutins.
+les cadeaux, les lutins **et le chronomètre**.
+
+### Cases libres : bords et sapins
+
+```cpp
+bool Partie::estCaseLibre( const QPoint & caseGrille ) const
+{
+    return Utilitaire::estDansGrille( caseGrille ) && ! m_niveau.estObstacle( caseGrille );
+}
+```
+
+Utilisée pour le Père Noël, et pour les cadeaux (avec en plus l'interdiction du traîneau) :
+
+```cpp
+QPoint destination = cadeau.destinationAuHasard();
+if ( estCaseLibre(destination) && destination != m_traineau.position() )
+    cadeau.allerA( destination );
+```
 
 ### `verifierContacts()` : la méthode la plus intéressante (à présenter à l'oral)
 
@@ -300,7 +442,14 @@ void Partie::verifierContacts()
             return;     // le Père Noël a changé de case : on s'arrête là
         }
 
-    // 2) des cadeaux sur la même case ? (plusieurs possibles)
+    // 2) le bonus « grande hotte » ? (avant les cadeaux, pour en profiter tout de suite)
+    if ( m_bonus.estPresent() && m_bonus.position() == ici )
+    {
+        m_bonus.ramasser();
+        m_pereNoel.agrandirHotte( CAPACITE_HOTTE_BONUS );
+    }
+
+    // 3) des cadeaux sur la même case ? (plusieurs possibles)
     for ( Cadeau & cadeau : m_cadeaux )
         if ( cadeau.estSurTerrain() && cadeau.position() == ici && ! m_pereNoel.hottePleine() )
         {
@@ -308,7 +457,7 @@ void Partie::verifierContacts()
             m_pereNoel.mettreDansHotte();
         }
 
-    // 3) sur le traîneau ? dépôt automatique
+    // 4) sur le traîneau ? dépôt automatique
     if ( ici == m_traineau.position() )
         deposerHotte();
 }
@@ -318,14 +467,20 @@ void Partie::verifierContacts()
 `Partie` appelle `m_pereNoel.mettreDansHotte()` et `cadeau.ramasser()` ;
 `MainWindow` appelle `m_partie.deplacerCadeaux()`.
 
-### Dépôt, victoire, contact
+### Dépôt, fin de niveau, contact
 
 ```cpp
 void Partie::deposerHotte()
 {
     m_traineau.deposer( m_pereNoel.viderHotte() );   // la hotte se vide dans le traîneau
-    if ( m_traineau.nbCadeauxDeposes() == NB_CADEAUX )
-        m_etat = Gagnee;                              // victoire seulement au dernier dépôt
+
+    if ( m_traineau.nbCadeauxDeposes() == nbCadeauxMission() )
+    {
+        if ( m_niveau.numero() < NB_NIVEAUX )
+            m_etat = NiveauReussi;      // on attend que le joueur passe au suivant
+        else
+            m_etat = Gagnee;            // dernier niveau réussi : victoire
+    }
 }
 
 void Partie::toucherParLutin()
@@ -342,83 +497,136 @@ void Partie::toucherParLutin()
 ```
 
 **La « protection »** dont parle le tableau de tests : après un contact, le Père Noël est
-remis sur le traîneau, qui est **hors des parcours** des lutins (lutin horizontal ligne 3,
-lutin vertical colonne 8). Il y est donc à l'abri jusqu'à ce qu'il reparte.
-
-### `recommencer()`
-Remet à zéro le traîneau, le Père Noël (sur le traîneau, 3 vies, hotte vide, 0 pas),
-les 9 cadeaux (à leur case de départ, sur le terrain) et les 2 lutins, puis `m_etat = EnCours`.
+remis sur le traîneau, qui est **hors des parcours** de tous les lutins. Il y est donc à
+l'abri jusqu'à ce qu'il reparte.
 
 ---
 
-## 7. La fenêtre : `MainWindow`
+## 8. La fenêtre : `MainWindow`
 
-### Les minuteries (`QTimer`)
+### Les 3 minuteries (`QTimer`)
 ```cpp
 connect(&m_timerCadeaux, SIGNAL(timeout()), this, SLOT(tempsCadeaux()));
 connect(&m_timerLutins,  SIGNAL(timeout()), this, SLOT(tempsLutins()));
+connect(&m_timerChrono,  SIGNAL(timeout()), this, SLOT(tempsChrono()));
 ...
 m_timerCadeaux.start(DELAI_CADEAUX_MS);   // timeout() toutes les 1000 ms
 m_timerLutins.start(DELAI_LUTINS_MS);     // timeout() toutes les 500 ms
+m_timerChrono.start(DELAI_CHRONO_MS);     // timeout() toutes les 1000 ms
 ```
-Le **signal** `timeout()` est relié au **slot** `tempsCadeaux()`, qui appelle
-`m_partie.deplacerCadeaux()` puis `rafraichir()`.
+Le **signal** `timeout()` est relié au **slot** `tempsChrono()`, qui appelle
+`m_partie.decompterSeconde()` puis `rafraichir()`.
 
 Les minuteries tournent toujours ; c'est la `Partie` qui décide de ne rien faire si elle
 est en pause ou finie. Ainsi une seule classe décide de l'état du jeu.
 
-### Le clavier
-`keyPressEvent` traduit chaque flèche en `(dx, dy)` et Espace en `basculerPause()`.
-`grabKeyboard()` (du projet fourni) envoie toutes les touches à la fenêtre ; les boutons
-et la vue sont en `NoFocus` pour qu'Espace ne « clique » pas un bouton par erreur.
+> Pourquoi un 3e timer pour le chrono, alors que celui des cadeaux tourne aussi chaque
+> seconde ? Parce que ce sont deux règles différentes : si on change la vitesse des
+> cadeaux, le temps doit rester en secondes.
 
-### Les boutons
-Qt relie automatiquement un slot nommé `on_<nomDuBouton>_clicked()` au clic :
-`on_pushButtonPause_clicked()` et `on_pushButtonRecommencer_clicked()`.
+### Le clavier et les boutons
+- `keyPressEvent` traduit chaque flèche en `(dx, dy)`, et Espace appelle `actionPause()`.
+- `actionPause()` : si le niveau est réussi → `passerNiveauSuivant()`, sinon `basculerPause()`.
+  Le même bouton affiche donc *Pause*, *Reprendre* ou *Niveau suivant*.
+- Qt relie automatiquement un slot nommé `on_<nomDuBouton>_clicked()` au clic.
+- `grabKeyboard()` (du projet fourni) envoie toutes les touches à la fenêtre ; les boutons
+  et les vues sont en `NoFocus` pour qu'Espace ne « clique » pas un bouton par erreur.
+
+### L'affichage graphique des vies et des cadeaux : `dessinerInfos()`
+Une deuxième `QGraphicsView` (`graphicsViewInfos`) au-dessus du terrain affiche des icônes :
+
+| Zone | Icônes | Pâle = |
+|---|---|---|
+| **Vies** | 3 coeurs | vie perdue |
+| **Hotte** | 3 places (5 avec le bonus) | place vide |
+| **Traîneau** | 1 cadeau par cadeau de la mission (9, 10 ou 12) | pas encore déposé |
+
+```cpp
+for ( int i = 0; i < NB_VIES; i++ )
+    Utilitaire::dessinerIcone(scene, "coeur.png", 10 + i * ecart, yIcones, taille,
+                              i < m_partie.nbVies());      // allumé si i < nombre de vies
+```
+
+Le niveau, le temps restant et les pas restent en texte au-dessus.
 
 ### `rafraichir()`
-1. Met à jour les 4 compteurs : `Hotte : 2/3`, `Déposés : 4/9`, `Vies : 3/3`, `Pas : 17`.
-2. Vide la scène (`scene->clear()`) puis `m_partie.dessiner(scene)`.
-3. Affiche un message, et un bandeau `PAUSE` / `GAGNÉ !` / `PERDU` sur le terrain.
+1. Met à jour les textes (niveau, temps, pas) et redessine la barre d'icônes.
+2. Vide la scène du terrain puis `m_partie.dessiner(scene)`.
+3. Affiche un message, et un bandeau `PAUSE` / `NIVEAU 1 RÉUSSI` / `GAGNÉ !` / `PERDU`
+   (avec la raison : « Plus de vies » ou « Temps écoulé »).
 
-![Pause](docs/capture_pause.png)
+![Niveau réussi](docs/capture_reussi.png)
 
 ---
 
-## 8. Les graphismes pixel-art
+## 9. Les graphismes pixel-art
 
 ![Sprites](docs/sprites.png)
 
 Images 16 × 16 pixels agrandies × 3 (48 × 48) sans lissage, comme un Sokoban, dans
 `TPNoel/images/` : `pere_noel.png`, `cadeau.png`, `lutin.png`, `traineau.png`,
-`neige.png` (sol), `chemin.png` (parcours des lutins).
+`neige.png` (sol), `chemin.png` (parcours des lutins), `sapin.png`, `bonus_hotte.png`, `coeur.png`.
 Vous pouvez les remplacer par vos propres dessins (même nom, 48 × 48 conseillé).
 
-**Ordre de dessin** (`Partie::dessiner`) : neige → chemins → traîneau → cadeaux → lutins → Père Noël.
-Ce qui est dessiné en dernier passe au-dessus. Quand plusieurs cadeaux partagent une case,
-un petit `x2`, `x3`… s'affiche.
+**Ordre de dessin** (`Partie::dessiner`) : neige → chemins → sapins → traîneau → bonus →
+cadeaux → lutins → Père Noël. Ce qui est dessiné en dernier passe au-dessus.
+Quand plusieurs cadeaux partagent une case, un petit `x2`, `x3`… s'affiche.
 
 ---
 
-## 9. Tests à faire (tableau du TP)
+## 10. Fonctionnalités ajoutées
+
+Le TP demande de **préciser les règles, leur intégration au modèle et leur test**.
+
+| Fonctionnalité | Règle | Intégration au modèle | Test |
+|---|---|---|---|
+| **Chronomètre de mission** | Chaque niveau donne un temps (180 s, 150 s, 180 s) pour rapporter tous ses cadeaux. À 0 : défaite « Temps écoulé ». Le temps s'arrête en pause. | `Partie::m_tempsRestant`, `decompterSeconde()` appelée par un 3e `QTimer` de `MainWindow` | Attendre la fin du temps → « PERDU / Temps écoulé » ; pause → le temps ne bouge plus |
+| **Niveaux** | 3 niveaux. Mission réussie → écran « NIVEAU x RÉUSSI », Espace pour continuer. Les vies et les pas sont gardés ; la hotte, le traîneau, le bonus et le temps repartent à zéro. Le 3e niveau réussi = victoire. *Recommencer* repart au niveau 1. | Nouvelle classe `Niveau` (carte texte) ; `Partie::chargerNiveau()`, `passerNiveauSuivant()`, état `NiveauReussi` | Réussir le niveau 1 → bandeau, Espace → niveau 2 avec les mêmes vies |
+| **Obstacles (sapins)** | Ni le Père Noël ni les cadeaux ne peuvent aller sur un sapin. | `Niveau::m_obstacles`, `Partie::estCaseLibre()` | Foncer dans un sapin : on ne bouge pas, le nombre de pas n'augmente pas |
+| **Plus de lutins** | 2, puis 3, puis 4 lutins. | Liste `m_parcoursLutins` (`QLine`) dans `Niveau` | Compter les lutins à chaque niveau |
+| **Bonus « grande hotte »** | Au niveau 2 et 3, un sac sur la grille. Le ramasser porte la hotte à 5 places jusqu'à la fin du niveau. | Nouvelle classe `Bonus` ; `PereNoel::m_capaciteHotte`, `agrandirHotte()` | Prendre le sac → 5 places dans la barre « Hotte » ; ramasser 5 cadeaux |
+| **Affichage graphique** | Vies, hotte et cadeaux déposés en icônes. | `MainWindow::dessinerInfos()`, `Utilitaire::dessinerIcone()` | Perdre une vie → un coeur pâlit |
+
+> Le **niveau 1 respecte exactement le cahier des charges** (9 cadeaux, 2 lutins, pas de
+> sapin, pas de bonus) : les tests du TP se font sur ce niveau. Le temps de 180 s laisse
+> le temps de faire les essais ; mettez en pause si besoin.
+
+![Niveau 3](docs/capture_niveau3.png)
+
+---
+
+## 11. Tests à faire
 
 Faites chaque essai et notez **OK** ou le problème constaté.
 (Ces règles ont aussi été vérifiées par un programme de test automatique pendant le développement : tout passait.)
+
+### Tableau du TP (au niveau 1)
 
 | Essai | Comment faire | Résultat attendu | Bilan |
 |---|---|---|---|
 | Se déplacer dans les 4 directions et vers un bord | Au départ, appuyer ← et ↓ (bloqué), puis →, ↑… jusqu'au bord droit | Le personnage ne sort pas ; les pas n'augmentent pas contre un bord | |
 | Attendre sans toucher au clavier | Observer 10 s | Cadeaux : 1 tentative/s ; lutins : 1 case/0,5 s, demi-tour au bout | |
-| Ramasser 3 cadeaux puis un 4e | Aller sur 3 cadeaux, puis sur un 4e | Hotte 3/3 ; le 4e reste sur le terrain | |
-| Revenir au traîneau avec 1 cadeau | Ramasser 1 cadeau, revenir en (0, 9) | Déposés +1, hotte 0/3 | |
-| Ramasser le dernier cadeau puis le déposer | Jouer jusqu'au 9e | Pas de victoire avant le dépôt ; « GAGNÉ ! » après | |
-| Contact, puis d'autres après la protection | Se placer sur le chemin d'un lutin | -1 vie, retour au traîneau avec dépôt ; à 0 vie : « PERDU » | |
-| Pause puis reprise | Espace, attendre, Espace (ou le bouton) | Tout s'arrête, puis tout repart | |
-| Recommencer après ramassages et contacts | Bouton *Recommencer* | 9 cadeaux, 3 vies, hotte vide, compteurs à 0, positions initiales | |
+| Ramasser 3 cadeaux puis un 4e | Aller sur 3 cadeaux, puis sur un 4e | Hotte : 3 icônes allumées ; le 4e reste sur le terrain | |
+| Revenir au traîneau avec 1 cadeau | Ramasser 1 cadeau, revenir en (0, 9) | 1 cadeau de plus allumé dans « Traîneau », hotte vide | |
+| Ramasser le dernier cadeau puis le déposer | Jouer jusqu'au 9e | Pas de fin avant le dépôt ; « NIVEAU 1 RÉUSSI » après | |
+| Contact, puis d'autres après la protection | Se placer sur le chemin d'un lutin | Un coeur pâlit, retour au traîneau avec dépôt ; à 0 vie : « PERDU » | |
+| Pause puis reprise | Espace, attendre, Espace (ou le bouton) | Tout s'arrête (temps compris), puis tout repart | |
+| Recommencer après ramassages et contacts | Bouton *Recommencer* | Niveau 1, 9 cadeaux, 3 coeurs, hotte vide, compteurs à 0, temps 180 s | |
+
+### Fonctionnalités ajoutées
+
+| Essai | Résultat attendu | Bilan |
+|---|---|---|
+| Laisser le temps arriver à 0 | « PERDU – Temps écoulé », plus rien ne bouge | |
+| Espace après « NIVEAU 1 RÉUSSI » | Niveau 2 : 10 cadeaux, 3 lutins, sapins ; vies et pas conservés | |
+| Aller contre un sapin | Pas de déplacement, pas de pas compté | |
+| Observer un cadeau à côté d'un sapin | Il ne va jamais sur le sapin | |
+| Prendre le sac (niveau 2) | Il disparaît ; la hotte passe à 5 places | |
+| Réussir le niveau 3 | « GAGNÉ ! » | |
 
 ---
 
-## 10. Croquis initial et modèle final : ce qui a changé
+## 12. Croquis initial et modèle final : ce qui a changé
 
 Croquis de départ : [classes](docs/croquis_classes.jpg) · [MainWindow](docs/croquis_mainwindow.jpg)
 
@@ -426,23 +634,13 @@ Croquis de départ : [classes](docs/croquis_classes.jpg) · [MainWindow](docs/cr
 |---|---|---|
 | `nb_vie` et `nb_cadeau` dans `MainWindow` **et** dans `PereNoel` | Uniquement dans `PereNoel` | Une donnée à un seul endroit : sinon les deux copies peuvent ne plus être d'accord. `MainWindow` les **demande** à la `Partie` pour les afficher. |
 | `nb_vie`, `Pause()`, `etatNiveau()` dans une classe du milieu | Fusionné dans `Partie` (`m_etat`, `basculerPause()`, `etat()`) | Une seule classe gère les règles et l'état de la partie. |
-| `Partie` presque vide, `Niveau()` | `Partie` contient tous les objets et les règles | C'est elle qui sait quand un contact a lieu (elle seule connaît tout le monde). |
+| `Partie` presque vide, `Niveau()` | `Partie` contient tous les objets et les règles ; une classe `Niveau` décrit chaque niveau | La `Partie` seule connaît tout le monde, donc elle seule sait quand un contact a lieu. Le `Niveau` ne contient que des données. |
 | `inventaire()` dans `PereNoel` et `Traineau` | `mettreDansHotte()`, `viderHotte()`, `deposer()`, `nbCadeauxDeposes()` | Noms plus précis = plus faciles à expliquer. |
-| `positionnerCadeau()` | `deplacerAuHasard()`, `ramasser()`, `reset()` | Le cadeau bouge seul, et doit pouvoir revenir au départ (Recommencer). |
+| `positionnerCadeau()` | `destinationAuHasard()`, `allerA()`, `ramasser()` | Le cadeau choisit, la partie vérifie (elle connaît les sapins et le traîneau). |
 | `Lutin` : `position`, `deplacement()` | + `m_debut`, `m_fin`, `m_direction`, `avancer()` | Pour faire demi-tour il faut connaître les extrémités et le sens. |
 | Pas de nombre de pas | `m_nbPas` dans `PereNoel` | Exigé par l'affichage. |
-| `Start()`, `Recommencer()`, `Pause()`, `Afficher...()` dans `MainWindow` | `demarrer()`, slots des boutons, `rafraichir()` qui affiche tout | Une seule méthode d'affichage, appelée après chaque événement. |
-| — | 2 `QTimer` dans `MainWindow` | Pour les mouvements automatiques (1 s et 0,5 s). |
-
----
-
-## 11. Pour aller plus loin
-
-Le TP demande d'ajouter 1 ou 2 idées une fois le jeu de base terminé et testé. Quelques pistes :
-- **Difficulté réglable** : vitesse des lutins (changer l'intervalle de `m_timerLutins`).
-- **Bonus** : une case « cœur » qui redonne une vie.
-- **Obstacles** : sapins infranchissables (une liste de cases interdites dans `Partie`).
-- **Héritage** : une classe mère `ElementJeu` (position + `dessiner()`) pour les 4 objets.
+| `Start()`, `Recommencer()`, `Pause()`, `Afficher...()` dans `MainWindow` | `demarrer()`, slots des boutons, `rafraichir()` + `dessinerInfos()` | Une seule méthode d'affichage, appelée après chaque événement. |
+| — | 3 `QTimer` dans `MainWindow` | Pour les mouvements automatiques (1 s, 0,5 s) et le chronomètre. |
 
 ---
 
@@ -450,19 +648,21 @@ Le TP demande d'ajouter 1 ou 2 idées une fois le jeu de base terminé et testé
 
 ```
 TPNoel/
-├── TPNoel.pro           projet Qt
-├── defines.h            constantes + APPLICATION_DIR
-├── main.cpp             lance l'application (fourni)
+├── TPNoel.pro            projet Qt
+├── defines.h             constantes + APPLICATION_DIR
+├── main.cpp              lance l'application (fourni)
 ├── mainwindow.h/.cpp/.ui la fenêtre
-├── partie.h/.cpp        les règles
-├── perenoel.h/.cpp      le joueur
-├── cadeau.h/.cpp        un cadeau
-├── lutin.h/.cpp         un lutin
-├── traineau.h/.cpp      le traîneau
-├── utilitaire.h/.cpp    outils (fourni, complété)
-├── stylesheet.qss       couleurs de la fenêtre
-└── images/              sprites pixel-art 48 × 48
-docs/                    captures et croquis
+├── partie.h/.cpp         les règles
+├── niveau.h/.cpp         les 3 niveaux (cartes)
+├── perenoel.h/.cpp       le joueur
+├── cadeau.h/.cpp         un cadeau
+├── lutin.h/.cpp          un lutin
+├── traineau.h/.cpp       le traîneau
+├── bonus.h/.cpp          le bonus « grande hotte »
+├── utilitaire.h/.cpp     outils (fourni, complété)
+├── stylesheet.qss        couleurs de la fenêtre
+└── images/               sprites pixel-art 48 × 48
+docs/                     captures et croquis
 ```
 
 La classe `Exemple` du projet fourni a été retirée (le TP autorise à la remplacer).
@@ -470,6 +670,8 @@ La classe `Exemple` du projet fourni a été retirée (le TP autorise à la remp
 ## Aide de l'IA (à noter pour le TP)
 
 Le code a été généré avec l'aide d'une IA (Claude), puis compilé avec Qt 5.15 et
-vérifié par des tests automatiques des règles. **À faire par le binôme** : relire chaque
-classe, refaire les tests du §9 vous-mêmes, et noter au moins une vérification ou
-correction que vous avez faite.
+vérifié par des tests automatiques des règles. Une correction a déjà été faite après un
+essai en salle : `QRandomGenerator` n'existait pas dans la version de Qt utilisée, il a
+été remplacé par `std::rand()`. **À faire par le binôme** : relire chaque classe, refaire
+les tests du §11 vous-mêmes, et noter au moins une vérification ou correction que vous
+avez faite.

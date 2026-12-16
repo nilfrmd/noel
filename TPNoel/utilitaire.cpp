@@ -56,6 +56,24 @@ void Utilitaire::dessinerCase( QGraphicsScene * scene, const QString & nomImage,
 }
 
 /** -----------------------------------------------------------
+    * \Brief Dessine une petite icône (barre d'informations : coeurs, cadeaux...).
+    * \param scene La scène dans laquelle dessiner.
+    * \param nomImage Le nom du fichier image, par exemple "coeur.png".
+    * \param x Position horizontale en pixels.
+    * \param y Position verticale en pixels.
+    * \param taille Taille de l'icône en pixels.
+    * \param allumee true : icône normale ; false : icône pâle (vie perdue, place vide...).
+*/
+void Utilitaire::dessinerIcone( QGraphicsScene * scene, const QString & nomImage,
+                                int x, int y, int taille, bool allumee )
+{
+    QGraphicsPixmapItem * item = scene->addPixmap( image(nomImage).scaled(taille, taille) );
+    item->setOffset( x, y );
+    if ( ! allumee )
+        item->setOpacity( 0.25 );   // presque transparente
+}
+
+/** -----------------------------------------------------------
     * \Brief Retourne l'image demandée.
     * Chaque image n'est lue sur le disque qu'une seule fois puis gardée en mémoire.
     * Si le fichier est introuvable (APPLICATION_DIR mal réglé), on renvoie
@@ -85,6 +103,9 @@ QPixmap Utilitaire::image( const QString & nomImage )
             else if ( nomImage == "traineau.png" ) couleur = QColor(120, 75, 35);
             else if ( nomImage == "neige.png" ) couleur = QColor(232, 240, 248);
             else if ( nomImage == "chemin.png" ) couleur = QColor(196, 210, 226);
+            else if ( nomImage == "sapin.png" ) couleur = QColor(25, 105, 45);
+            else if ( nomImage == "bonus_hotte.png" ) couleur = Qt::yellow;
+            else if ( nomImage == "coeur.png" ) couleur = Qt::red;
             pixmap.fill( couleur );
         }
         else

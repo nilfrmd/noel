@@ -33,11 +33,17 @@ const int NB_LIGNES = 10;
 /** \brief Taille d'une case en pixels (les images font 48 x 48). */
 const int TAILLE_CASE = 48;
 
-/** \brief Nombre total de cadeaux à rapporter. */
+/** \brief Nombre de cadeaux du niveau 1 (le nombre dépend du niveau, voir Niveau). */
 const int NB_CADEAUX = 9;
 
 /** \brief Nombre maximum de cadeaux dans la hotte. */
 const int CAPACITE_HOTTE = 3;
+
+/** \brief Capacité de la hotte après avoir ramassé le bonus. */
+const int CAPACITE_HOTTE_BONUS = 5;
+
+/** \brief Nombre de niveaux du jeu. */
+const int NB_NIVEAUX = 3;
 
 /** \brief Nombre de vies au départ. */
 const int NB_VIES = 3;
@@ -47,5 +53,8 @@ const int DELAI_CADEAUX_MS = 1000;
 
 /** \brief Délai entre deux déplacements des lutins (en ms). */
 const int DELAI_LUTINS_MS = 500;
+
+/** \brief Délai du chronomètre : une seconde (en ms). */
+const int DELAI_CHRONO_MS = 1000;
 
 #endif // DEFINES_H
