@@ -6,7 +6,7 @@
 #include "cadeau.h"
 #include "utilitaire.h"
 
-#include <QRandomGenerator>
+#include <cstdlib>   // std::rand()
 
 /** -----------------------------------------------------------
     * \Brief Constructeur.
@@ -41,7 +41,7 @@ void Cadeau::deplacerAuHasard( const QPoint & positionTraineau )
 
     // les 4 directions possibles : droite, gauche, bas, haut
     const QPoint directions[4] = { QPoint(1, 0), QPoint(-1, 0), QPoint(0, 1), QPoint(0, -1) };
-    int tirage = QRandomGenerator::global()->bounded( 4 );   // 0, 1, 2 ou 3
+    int tirage = std::rand() % 4;   // reste de la division par 4 : 0, 1, 2 ou 3
 
     QPoint destination = m_position + directions[tirage];
 

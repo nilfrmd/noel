@@ -10,11 +10,17 @@
 #include <QApplication>
 #include <QFile>
 
+#include <cstdlib>   // std::srand()
+#include <ctime>     // std::time()
+
 /** -----------------------------------------------------------
     * \Brief Méthode principale du programme.
 */
 int main(int argc, char *argv[])
 {
+    // hasard différent à chaque lancement (sinon les cadeaux font toujours les mêmes pas)
+    std::srand( std::time(nullptr) );
+
     // gestion de la feuille de style
     QFile File( Utilitaire::relativeFileName("stylesheet.qss") );
     File.open(QFile::ReadOnly);

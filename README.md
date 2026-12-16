@@ -224,11 +224,13 @@ void Cadeau::dessiner( QGraphicsScene * scene ) const
 - `deplacerAuHasard(positionTraineau)` :
   ```cpp
   const QPoint directions[4] = { QPoint(1,0), QPoint(-1,0), QPoint(0,1), QPoint(0,-1) };
-  int tirage = QRandomGenerator::global()->bounded( 4 );   // 0, 1, 2 ou 3
+  int tirage = std::rand() % 4;   // reste de la division par 4 : 0, 1, 2 ou 3
   QPoint destination = m_position + directions[tirage];
   if ( Utilitaire::estDansGrille(destination) && destination != positionTraineau )
       m_position = destination;        // sinon : il reste sur place (la tentative échoue)
   ```
+  `std::rand()` donne un nombre au hasard ; `std::srand(std::time(nullptr))` dans `main.cpp`
+  change la suite à chaque lancement. (Pas de `QRandomGenerator` : il n'existe qu'à partir de Qt 5.10.)
   On passe la position du traîneau en paramètre : le cadeau n'a pas besoin de connaître tout le traîneau.
 
 ### `Lutin`

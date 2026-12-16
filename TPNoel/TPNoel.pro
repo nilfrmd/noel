@@ -12,6 +12,9 @@ greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 TARGET = TPNoel
 TEMPLATE = app
 
+# nullptr, boucles "for ( x : liste )" : C++11 obligatoire (utile sur les anciens Qt 5)
+CONFIG += c++11
+
 DEFINES += QT_DEPRECATED_WARNINGS
 
 SOURCES += \
