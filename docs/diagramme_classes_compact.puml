@@ -1,0 +1,156 @@
+@startuml diagramme_classes_compact
+' Diagramme de classes COMPACT (pour le diaporama) - TP5 La hotte du Père Noël
+' Version complète : diagramme_classes.puml
+' Les accesseurs simples (position(), nbVies()...) et les méthodes dessiner() sont regroupés.
+
+skinparam classAttributeIconSize 0
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam classFontStyle bold
+skinparam classFontSize 13
+skinparam ArrowColor #444444
+skinparam nodesep 25
+skinparam ranksep 45
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #8B1A1A
+    HeaderBackgroundColor #F6E3E3
+}
+hide circle
+hide empty members
+top to bottom direction
+
+class MainWindow {
+    - m_partie : Partie
+    - m_timerCadeaux, m_timerLutins, m_timerChrono : QTimer
+    --
+    + demarrer()
+    # keyPressEvent(QKeyEvent*)
+    - tempsCadeaux() / tempsLutins() / tempsChrono()
+    - actionPause()
+    - rafraichir()
+    - dessinerInfos()
+}
+
+class Partie {
+    - m_niveau : Niveau
+    - m_pereNoel : PereNoel
+    - m_traineau : Traineau
+    - m_cadeaux : QVector<Cadeau>
+    - m_lutins : QVector<Lutin>
+    - m_bonus : QVector<Bonus>
+    - m_tempsRestant : int
+    - m_etat : Etat
+    --
+    + recommencer()
+    + passerNiveauSuivant()
+    + basculerPause()
+    + deplacerPereNoel(int, int)
+    + deplacerCadeaux()
+    + deplacerLutins()
+    + decompterSeconde()
+    + accesseurs : etat(), nbVies(), nbPas()...
+    - chargerNiveau(int)
+    - estCaseLibre(QPoint) : bool
+    - verifierContacts()
+    - ramasserBonus(Bonus&)
+    - deposerHotte()
+    - toucherParLutin()
+    .. enum Etat ..
+    EnCours, EnPause, NiveauReussi, Gagnee, Perdue
+}
+
+class Niveau {
+    - m_numero : int
+    - m_dureeSecondes : int
+    - m_obstacles : QVector<QPoint>
+    - m_departsCadeaux : QVector<QPoint>
+    - m_parcoursLutins : QVector<QLine>
+    - m_positionsGrandesHottes : QVector<QPoint>
+    - m_positionsCookies : QVector<QPoint>
+    --
+    + Niveau(int)
+    + estObstacle(QPoint) : bool
+    + accesseurs des listes
+    - lireCarte(QStringList)
+}
+
+class PereNoel {
+    - m_position : QPoint
+    - m_nbCadeauxHotte : int
+    - m_capaciteHotte : int
+    - m_nbVies : int
+    - m_nbPas : int
+    --
+    + reset(QPoint) / preparerNiveau(QPoint)
+    + deplacer(int, int) : bool
+    + placer(QPoint)
+    + hottePleine() : bool
+    + mettreDansHotte()
+    + agrandirHotte(int)
+    + viderHotte() : int
+    + perdreVie() / gagnerVie()
+}
+
+class Traineau {
+    - m_position : QPoint
+    - m_nbCadeauxDeposes : int
+    --
+    + reset()
+    + deposer(int)
+    + nbCadeauxDeposes() : int
+}
+
+class Cadeau {
+    - m_position : QPoint
+    - m_etat : Etat
+    --
+    + destinationAuHasard() : QPoint
+    + allerA(QPoint)
+    + ramasser()
+    + deposer()
+    + retomber(QPoint)
+    .. enum Etat ..
+    SurTerrain, DansHotte, DansTraineau
+}
+
+class Lutin {
+    - m_debut, m_fin : QPoint
+    - m_position : QPoint
+    - m_direction : QPoint
+    --
+    + Lutin(QPoint, QPoint)
+    + avancer()
+    - estSurParcours(QPoint) : bool
+}
+
+class Bonus {
+    - m_position : QPoint
+    - m_type : Type
+    - m_present : bool
+    --
+    + ramasser()
+    + type() : Type
+    + estPresent() : bool
+    .. enum Type ..
+    GrandeHotte, Cookie
+}
+
+class Utilitaire <<outils>> {
+    + {static} estDansGrille(QPoint) : bool
+    + {static} dessinerCase(...)
+    + {static} dessinerIcone(...)
+}
+
+MainWindow *-right- "1" Partie
+Partie "1" *-- "1" Niveau
+Partie "1" *-- "1" PereNoel
+Partie "1" *-- "1" Traineau
+Partie "1" *-- "9..14" Cadeau
+Partie "1" *-- "2..6" Lutin
+Partie "1" *-- "0..2" Bonus
+Partie .right.> Utilitaire : <<utilise>>
+
+@enduml

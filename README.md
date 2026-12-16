@@ -99,6 +99,8 @@ qui les rassemble. `MainWindow` ne fait que l'affichage et la réception des év
 Image : [`docs/diagramme_classes.jpg`](docs/diagramme_classes.jpg) · fichier source PlantUML : [`docs/diagramme_classes.puml`](docs/diagramme_classes.puml)
 (pour le modifier : coller le texte sur plantuml.com, ou `java -jar plantuml.jar diagramme_classes.puml`).
 
+Version **compacte pour le diaporama** (accesseurs regroupés, signatures courtes) : [`docs/diagramme_classes_compact.jpg`](docs/diagramme_classes_compact.jpg) · source : [`docs/diagramme_classes_compact.puml`](docs/diagramme_classes_compact.puml).
+
 Version simplifiée (affichée directement par GitHub) :
 
 ```mermaid
