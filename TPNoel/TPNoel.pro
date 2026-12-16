@@ -1,0 +1,47 @@
+#-------------------------------------------------
+#
+# TP5 - La hotte du Père Noël (Qt 5)
+# Projet créé à partir du projet fourni TPNoel.
+#
+#-------------------------------------------------
+
+QT       += core gui
+
+greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
+
+TARGET = TPNoel
+TEMPLATE = app
+
+DEFINES += QT_DEPRECATED_WARNINGS
+
+SOURCES += \
+        main.cpp \
+        mainwindow.cpp \
+        utilitaire.cpp \
+        partie.cpp \
+        perenoel.cpp \
+        cadeau.cpp \
+        traineau.cpp \
+        lutin.cpp
+
+HEADERS += \
+        mainwindow.h \
+        defines.h \
+        utilitaire.h \
+        partie.h \
+        perenoel.h \
+        cadeau.h \
+        traineau.h \
+        lutin.h
+
+FORMS += \
+        mainwindow.ui
+
+DISTFILES += \
+    stylesheet.qss \
+    images/pere_noel.png \
+    images/cadeau.png \
+    images/lutin.png \
+    images/traineau.png \
+    images/neige.png \
+    images/chemin.png
