@@ -58,8 +58,6 @@ class Partie {
     - ramasserBonus(Bonus&)
     - deposerHotte()
     - toucherParLutin()
-    .. enum Etat ..
-    EnCours, EnPause, NiveauReussi, Gagnee, Perdue
 }
 
 class Niveau {
@@ -112,8 +110,6 @@ class Cadeau {
     + ramasser()
     + deposer()
     + retomber(QPoint)
-    .. enum Etat ..
-    SurTerrain, DansHotte, DansTraineau
 }
 
 class Lutin {
@@ -134,8 +130,6 @@ class Bonus {
     + ramasser()
     + type() : Type
     + estPresent() : bool
-    .. enum Type ..
-    GrandeHotte, Cookie
 }
 
 class Utilitaire <<outils>> {
